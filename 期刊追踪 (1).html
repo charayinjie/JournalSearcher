@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.crossref.org https://api.unpaywall.org https://api.openalex.org; img-src data:">
+<meta name="referrer" content="no-referrer">
+<title>期刊追踪</title>
+<meta name="author" content="Chara Liu">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#eef1ee; --panel:#fbfcfb; --ink:#17211d; --soft:#53625b; --faint:#5c6a63;
+  --line:#d3dad5; --accent:#0b5f4b; --accent-ink:#ffffff; --wash:#dfe9e4; --star:#9a5b00; --warn:#9b2c1f;
+  --sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --serif:"Iowan Old Style",Charter,"Songti SC","Noto Serif CJK SC",Georgia,serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#121715; --panel:#1a211e; --ink:#e6ece9; --soft:#a9b7b0; --faint:#93a19a;
+  --line:#2f3a35; --accent:#6fcbb0; --accent-ink:#0d1a16; --wash:#24332d; --star:#e6ae55; --warn:#f0998b;
+}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--sans)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:1px solid var(--line);border-radius:6px;padding:5px 12px;white-space:nowrap}
+button:hover{border-color:var(--accent)}
+button:disabled{cursor:default;opacity:.55}
+button.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 20px 64px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-bottom:18px}
+h1{font-size:24px;line-height:1.3;margin:0}
+#status{color:var(--soft);font-size:13px;flex:1 1 220px;min-width:0}
+#status.bad{color:var(--warn)}
+.cols{display:grid;grid-template-columns:270px minmax(0,1fr);gap:28px;align-items:start}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
+aside summary{font-weight:600;cursor:pointer}
+.grp{font-size:12px;color:var(--faint);margin:14px 0 2px;padding-left:8px}
+.jr{display:flex;align-items:center;gap:2px}
+.jr .pick{flex:1;min-width:0;display:flex;justify-content:space-between;gap:8px;border:0;text-align:left;white-space:normal;padding:4px 8px;line-height:1.4;font-size:14px}
+.jr .pick:hover{background:var(--wash)}
+.jr .pick[aria-pressed=true]{background:var(--wash);font-weight:600}
+.jr .n{color:var(--soft);font-variant-numeric:tabular-nums;font-weight:400}
+.jr .del{border:0;color:var(--warn);padding:4px 8px;font-size:13px}
+.side-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.tabs{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.tabs button{border:0;border-radius:0;padding:6px 14px}
+.tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.tabs button:focus-visible{outline-offset:-3px}
+input[type=search],input[type=text],select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-width:0}
+#kw{flex:1 1 200px}
+.sub{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;color:var(--soft);font-size:13px;margin-bottom:4px}
+.sub label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.sub button{font-size:13px;padding:3px 10px}
+#count{flex:1 1 140px}
+fieldset{border:0;padding:0;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:6px 18px}
+fieldset label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+dialog fieldset input{flex:none}
+textarea{font:13px/1.6 var(--sans);color:inherit;width:100%;min-height:130px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;resize:vertical}
+dialog [type=file]{max-width:100%;border:0;padding:0}
+dialog h3{font-size:15px;margin:18px 0 4px}
+article .none{margin:6px 0 0;font-size:13px;color:var(--faint)}
+article .kws{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:13px;color:var(--soft)}
+article .kws button{font-size:13px;padding:1px 9px;border-radius:12px;white-space:normal;text-align:left}
+#chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;font-size:14px;color:var(--soft)}
+#chips button{font-size:14px;padding:3px 11px;white-space:normal;text-align:left;overflow-wrap:anywhere}
+#chips .x{background:var(--wash);border-color:var(--accent)}
+.empty button{display:block;margin-top:10px}
+#fbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+#fbar button{font-size:14px;padding:4px 12px;white-space:normal;text-align:left;overflow-wrap:anywhere}
+#fbar [aria-pressed=true]{background:var(--wash);border-color:var(--accent);font-weight:600}
+#fbar .tool{border-color:transparent;color:var(--accent)}
+.savebox{display:inline-flex}
+.acts .savebox .fav{border-radius:6px 0 0 6px}
+.acts .savebox .infold{border-radius:0 6px 6px 0;margin-left:-1px;padding-inline:8px}
+#flist label{display:flex;gap:8px;align-items:center;padding:7px 0;cursor:pointer;overflow-wrap:anywhere}
+#flist input{flex:none}
+#oldform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+#oldform label{display:grid;gap:3px;font-size:13px;color:var(--soft)}
+#oldform input,#oldform select{width:100%;color:var(--ink);font-size:15px}
+#oldform .yr{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center}
+#oldform .end{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+#oldform .end label{display:inline-flex;gap:6px;align-items:center}
+#oldform .end input{width:auto}
+#oldform p{grid-column:1/-1;margin:0;font-size:13px;color:var(--faint)}
+article .via{font-size:13px;color:var(--soft)}
+#news{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;background:var(--wash);border:1px solid var(--accent);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+#news span{min-width:0;overflow-wrap:anywhere}
+article .new{display:inline-block;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:0 6px;margin-right:8px;font-size:12px}
+h2.day{font-size:13px;font-weight:600;color:var(--soft);margin:24px 0 0;padding-bottom:6px;border-bottom:1px solid var(--line)}
+article{padding:14px 0;border-bottom:1px solid var(--line)}
+article .j{font-size:13px;color:var(--accent)}
+article h3{font:600 18px/1.4 var(--serif);margin:2px 0 3px;overflow-wrap:anywhere;text-wrap:pretty}
+article h3 a{color:inherit;text-decoration:none}
+article h3 a:hover{text-decoration:underline;text-underline-offset:3px}
+article .au{color:var(--soft);font-size:14px;overflow-wrap:anywhere}
+article.read h3{font-weight:400;color:var(--faint)}
+article details{margin-top:6px}
+article summary{cursor:pointer;font-size:13px;color:var(--soft);width:max-content}
+article details p{max-width:68ch;margin:6px 0 4px;white-space:pre-line;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.acts .oa{font-size:13px;line-height:1.6;padding:3px 10px;border-radius:6px;border:1px solid var(--accent);color:var(--accent);text-decoration:none;font-weight:600}
+.acts .oa:hover{background:var(--wash)}
+.acts button{font-size:13px;padding:3px 10px}
+.acts .fav[aria-pressed=true]{color:var(--star);border-color:currentColor}
+.empty{padding:40px 0;color:var(--soft)}
+#more{margin-top:18px}
+footer{margin-top:36px;color:var(--faint);font-size:13px;max-width:70ch}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);width:min(560px,calc(100vw - 32px));max-height:min(640px,calc(100vh - 48px));padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog h2{margin:0 0 4px;font-size:18px}
+dialog p{margin:0 0 12px;color:var(--soft);font-size:14px}
+dialog form{display:flex;gap:8px}
+dialog input{flex:1;min-width:0}
+#addmsg,#oamsg,#wmsg,#impmsg,#emsg,#fmsg,#nmsg,#bmsg,#kmsg{margin:12px 0 0}
+#results,#wresults,#eopts{list-style:none;margin:8px 0 0;padding:0}
+#results li,#wresults li,#eopts li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+#results b,#wresults b,#eopts b{display:block;font-weight:600;overflow-wrap:anywhere}
+#results small,#wresults small,#eopts small{color:var(--soft);font-size:13px}
+.dlgend{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 14px;display:flex;gap:14px;align-items:center;max-width:calc(100vw - 32px)}
+#toast button{border:0;padding:2px 4px;color:inherit;text-decoration:underline}
+@media (max-width:480px){#oldform{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:800px){
+  .wrap{padding:16px 16px 56px}
+  .cols{grid-template-columns:minmax(0,1fr);gap:16px}
+  .tabs button{padding:8px 10px}
+  article .kws button{padding:5px 11px;border-radius:16px}
+  article .kws{gap:8px}
+  aside{position:static;max-height:none}
+  .acts button,.acts .oa,.sub button{padding:7px 12px}
+  .jr .pick,.jr .del{padding-block:8px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>期刊追踪</h1>
+    <div id="status" role="status"></div>
+    <button id="refresh" type="button">刷新</button>
+  </header>
+  <div class="cols">
+    <aside>
+      <details id="side" open>
+        <summary id="sidehead">订阅的期刊</summary>
+        <div class="side-actions">
+          <button id="add" class="main" type="button">添加期刊</button>
+          <button id="wadd" type="button">添加追踪</button>
+          <button id="edit" type="button" aria-pressed="false">管理</button>
+          <button id="reset" type="button" hidden>恢复默认名单</button>
+        </div>
+        <div id="journals"></div>
+        <div class="side-actions"><button id="oaopen" type="button"></button><button id="share" type="button">分享订阅单</button><button id="exp2" type="button">导出文章列表</button><button id="bak" type="button">备份和恢复</button><button id="keyopen" type="button"></button></div>
+      </details>
+    </aside>
+    <main>
+      <div id="news" role="status" hidden><span></span><button type="button">知道了</button></div>
+      <div class="bar">
+        <div class="tabs" role="group" aria-label="显示哪些文章">
+          <button type="button" data-tab="unread">未读</button>
+          <button type="button" data-tab="all">全部</button>
+          <button type="button" data-tab="saved">收藏</button>
+          <button type="button" data-tab="old">查旧文章</button>
+        </div>
+        <input id="kw" type="search" placeholder="筛选标题、作者、摘要、关键词" aria-label="关键词筛选">
+        <select id="days" aria-label="时间范围">
+          <option value="30">最近一个月</option>
+          <option value="90">最近三个月</option>
+          <option value="180">最近半年</option>
+          <option value="365">最近一年</option>
+        </select>
+      </div>
+      <div id="fbar" role="group" aria-label="收藏夹" hidden></div>
+      <form id="oldform" hidden>
+        <label>标题或摘要里的词<input id="oq" type="text" maxlength="200" autocomplete="off" placeholder="例如 cultural revolution"></label>
+        <label>作者（先名后姓）<input id="oa" type="text" maxlength="100" autocomplete="off" placeholder="例如 Andrew Walder"></label>
+        <label>期刊<select id="oj"></select></label>
+        <div class="yr"><label>从哪年<input id="oy1" type="number" min="1600" max="2100" step="1" placeholder="不限"></label><span aria-hidden="true">–</span><label>到哪年<input id="oy2" type="number" min="1600" max="2100" step="1" placeholder="不限"></label></div>
+        <div class="end">
+          <button id="ogo" class="main" type="submit">搜索</button>
+          <label>排序 <select id="os" style="width:auto"><option value="rel">最相关</option><option value="new">从新到旧</option><option value="old">从旧到新</option><option value="cited">引用最多</option></select></label>
+          <label><input id="obr" type="checkbox"> 包括书评</label>
+        </div>
+        <p>用 OpenAlex 查，标题和摘要都能搜到。词组加英文引号，比如 "red guard"。不填词、只选期刊和年份，可以翻某一年的全部文章。</p>
+      </form>
+      <div id="chips" role="group" aria-label="正在用的筛选" hidden></div>
+      <div class="sub">
+        <span id="count"></span>
+        <label><input id="absopen" type="checkbox"> 展开摘要</label>
+        <label id="misclab"><input id="misc" type="checkbox"> 显示书评、勘误和杂项</label>
+        <button id="readall" type="button">这些都标为已读</button>
+        <button id="exp" type="button" hidden>导出列表</button>
+      </div>
+      <div id="list"></div>
+      <button id="more" type="button" hidden>再显示一些</button>
+      <footer>数据来自 Crossref（学术出版社登记文章信息的公共数据库），引用关系和关键词来自 OpenAlex（开放的学术文献索引）。关键词是 OpenAlex 用程序自动标的，不是作者自己写的，可能不准。Crossref 没有摘要时，用 OpenAlex 的补。新文章按首次登记的日期排列，通常就是上线当天前后。已读、收藏夹、期刊名单和追踪只存在这个浏览器里。<br><span id="credit">设计：Chara Liu</span></footer>
+    </main>
+  </div>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgtitle">
+  <h2 id="dlgtitle">添加期刊</h2>
+  <p>输入英文刊名搜索，找到后点“添加”。搜不到时，可以直接输入 ISSN（期刊编号，形如 0002-9602，期刊官网上有）。</p>
+  <form id="addform">
+    <input id="addq" type="text" autocomplete="off" placeholder="例如 Chinese Journal of Sociology" aria-label="刊名或 ISSN">
+    <button id="addgo" class="main" type="submit">搜索</button>
+  </form>
+  <p id="addmsg" role="status"></p>
+  <ul id="results"></ul>
+  <div class="dlgend"><button id="dlgclose" type="button">完成</button></div>
+</dialog>
+<dialog id="wdlg" aria-labelledby="wtitle">
+  <h2 id="wtitle">添加追踪</h2>
+  <p>在所有期刊里找，不限于你订阅的。</p>
+  <form id="wform" style="display:block">
+    <fieldset>
+      <label><input type="radio" name="wt" value="author" checked> 作者</label>
+      <label><input type="radio" name="wt" value="topic"> 主题</label>
+      <label><input type="radio" name="wt" value="cites"> 谁引用了某篇论文</label>
+    </fieldset>
+    <div style="display:flex;gap:8px">
+      <input id="wq" type="text" autocomplete="off" maxlength="300" aria-describedby="whint">
+      <button id="wgo" class="main" type="submit">追踪</button>
+    </div>
+  </form>
+  <p id="whint" style="margin-top:8px"></p>
+  <p id="wmsg" role="status"></p>
+  <ul id="wresults"></ul>
+  <div class="dlgend"><button id="wclose" type="button">完成</button></div>
+</dialog>
+<dialog id="sdlg" aria-labelledby="stitle">
+  <h2 id="stitle">分享订阅单</h2>
+  <p>复制下面的文字发给别人，对方在自己的网页里粘贴就能用。不想分享的行，复制前删掉就行。</p>
+  <textarea id="sout" aria-label="我的订阅单"></textarea>
+  <div class="dlgend" style="margin-top:8px"><button id="scopy" class="main" type="button">复制</button></div>
+  <h3>导入别人的订阅单</h3>
+  <textarea id="sin" aria-label="粘贴别人的订阅单" placeholder="把收到的文字粘贴在这里"></textarea>
+  <p id="impmsg" role="status"></p>
+  <div class="dlgend"><button id="simp" class="main" type="button">导入</button><button id="sclose" type="button">完成</button></div>
+</dialog>
+<dialog id="fdlg" aria-labelledby="ftitle">
+  <h2 id="ftitle">放进哪个收藏夹</h2>
+  <p id="fwhat"></p>
+  <div id="flist"></div>
+  <form id="fform">
+    <input id="fnew" type="text" maxlength="40" autocomplete="off" placeholder="新收藏夹的名字" aria-label="新收藏夹的名字">
+    <button type="submit">新建并放入</button>
+  </form>
+  <p id="fmsg" role="status"></p>
+  <div class="dlgend"><button id="fclose" class="main" type="button">完成</button></div>
+</dialog>
+<dialog id="ndlg" aria-labelledby="ntitle">
+  <h2 id="ntitle"></h2>
+  <form id="nform" style="margin-top:12px">
+    <input id="nname" type="text" maxlength="40" required autocomplete="off" aria-label="收藏夹名字">
+    <button class="main" type="submit">保存</button>
+  </form>
+  <p id="nmsg" role="status"></p>
+  <div class="dlgend"><button id="nclose" type="button">取消</button></div>
+</dialog>
+<dialog id="edlg" aria-labelledby="etitle">
+  <h2 id="etitle">导出文章列表</h2>
+  <p id="ewhat"></p>
+  <ul id="eopts">
+    <li><div><b>纯文字</b><small>每篇一条：作者、年份、标题、期刊、链接</small></div><button id="etext" type="button">复制</button></li>
+    <li><div><b>表格（CSV）</b><small>用 Excel 打开，带关键词和摘要</small></div><button id="ecsv" type="button">下载</button></li>
+    <li><div><b>Zotero</b><small>下载后在 Zotero 的“文件”菜单里导入</small></div><button id="ris" type="button">下载</button></li>
+    <li><div><b>EPUB</b><small>每篇一节，可以导入 MarginNote</small></div><button id="epub" type="button">下载</button></li>
+  </ul>
+  <textarea id="ebox" aria-label="文章列表" readonly hidden></textarea>
+  <p id="emsg" role="status"></p>
+  <div class="dlgend"><button id="eclose" type="button">完成</button></div>
+</dialog>
+<dialog id="bdlg" aria-labelledby="btitle">
+  <h2 id="btitle">备份和恢复</h2>
+  <p>把收藏和收藏夹、已读、期刊名单、追踪和显示设置存成一个文件。换电脑或者清了浏览器数据之后，用它导回来。邮箱和 OpenAlex 密钥不会存进去。</p>
+  <div class="dlgend" style="justify-content:flex-start"><button id="bsave" class="main" type="button">下载备份</button></div>
+  <h3>从备份恢复</h3>
+  <p>备份里的内容会加进现有的，不会删掉现在的收藏和已读。</p>
+  <input id="bfile" type="file" accept=".json,application/json" aria-label="选择备份文件">
+  <p id="bmsg" role="status"></p>
+  <div class="dlgend"><button id="bundo" type="button" hidden>撤销这次恢复</button><button id="bdo" class="main" type="button" hidden>恢复</button><button id="bclose" type="button">完成</button></div>
+</dialog>
+<dialog id="kdlg" aria-labelledby="ktitle">
+  <h2 id="ktitle">OpenAlex 密钥（可选）</h2>
+  <p>查旧文章、追引用、按摘要追主题，都要用 OpenAlex 每天的免费额度。不填也照常用，不过用同一个网络地址的人（比如同一个 VPN 节点）会共用额度。常常用完的话，可以在 openalex.org 免费注册，从 Settings 里的 API key 复制密钥填在这里，每天的额度大约变成十倍，也只算你自己的。</p>
+  <form id="kform">
+    <input id="kval" type="text" required maxlength="200" autocomplete="off" spellcheck="false" placeholder="你自己的密钥" aria-label="你自己的 OpenAlex 密钥" aria-describedby="knote">
+    <button class="main" type="submit">保存并测试</button>
+  </form>
+  <p id="knote" style="margin-top:8px">密钥只存在这个浏览器里，只会发给 OpenAlex，备份文件里也没有。</p>
+  <p id="kmsg" role="status"></p>
+  <div class="dlgend"><button id="koff" type="button">删除密钥</button><button id="kclose" type="button">完成</button></div>
+</dialog>
+<dialog id="oadlg" aria-labelledby="oatitle">
+  <h2 id="oatitle">标出免费全文</h2>
+  <p>开启后，网页会去 Unpaywall（查论文有没有合法免费版的公开数据库）查列表里的文章，能免费看的会多一个“免费全文”链接。Unpaywall 要求每个使用者填自己的邮箱。</p>
+  <form id="oaform">
+    <input id="oamail" type="email" required autocomplete="off" placeholder="你自己的邮箱" aria-label="你自己的邮箱" aria-describedby="oanote">
+    <button class="main" type="submit">开启</button>
+  </form>
+  <p id="oanote">邮箱只存在这个浏览器里，只会发给 Unpaywall。</p>
+  <p id="oamsg" role="status"></p>
+  <div class="dlgend"><button id="oaoff" type="button">关闭功能并删除邮箱</button><button id="oaclose" type="button">完成</button></div>
+</dialog>
+<div id="toast" role="status" hidden><span></span><button type="button">撤销</button></div>
+
+<script>
+(function(){
+'use strict';
+const API='https://api.crossref.org', OALEX='https://api.openalex.org';
+const PAGE=500, WROWS=200, CHUNK=20, STEP=100;
+const GAP=1000, SLOW=[10000,30000], RETRY=[3000,9000], BRIEF=[2000,6000]; // 请求之间的间隔、被限速后和断线后的等待
+const DEFAULTS=[
+ ['综合','American Journal of Sociology','0002-9602'],
+ ['综合','American Sociological Review','0003-1224'],
+ ['综合','Social Forces','0037-7732'],
+ ['综合','Annual Review of Sociology','0360-0572'],
+ ['理论与文化','Theory and Society','0304-2421'],
+ ['理论与文化','Sociological Theory','0735-2751'],
+ ['理论与文化','American Journal of Cultural Sociology','2049-7113'],
+ ['理论与文化','Poetics','0304-422X'],
+ ['政治与历史','Comparative Studies in Society and History','0010-4175'],
+ ['政治与历史','Politics & Society','0032-3292'],
+ ['政治与历史','Social Science History','0145-5532'],
+ ['政治与历史','Mobilization','1086-671X'],
+ ['中国','The China Quarterly','0305-7410'],
+ ['中国','The China Journal','1324-9347'],
+ ['中国','Modern China','0097-7004'],
+ ['劳动与性别','Work, Employment and Society','0950-0170'],
+ ['劳动与性别','Gender & Society','0891-2432']
+].map(([group,title,issn])=>({group,title,issns:[issn]}));
+const MINE='自己添加的';
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+
+/* ---------- 本地存储：存不了就只放内存 ---------- */
+const WT={author:'作者',topic:'主题',cites:'引用'};
+let storageOK=true;
+const store={
+  get(k,d){try{const v=localStorage.getItem('jt1.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('jt1.'+k,JSON.stringify(v));return true}catch(e){return false}}
+};
+try{localStorage.setItem('jt1.test','1');localStorage.removeItem('jt1.test')}catch(e){storageOK=false}
+
+const isObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+function loadJournals(){
+  const j=store.get('journals',null);
+  if(!Array.isArray(j))return DEFAULTS.slice();
+  return j.filter(x=>isObj(x)&&typeof x.title==='string'&&Array.isArray(x.issns)&&x.issns.length);
+}
+let journals,watches,folders,read,saved,items,fetchedAt,complete=false,prefs,oa,mail,oakey,keyBad=false;
+function loadState(){
+  journals=loadJournals();
+  watches=store.get('watches',[]);watches=Array.isArray(watches)?watches.filter(w=>isObj(w)&&w.id&&WT[w.type]&&typeof w.q==='string'):[];
+  read=store.get('read',{}); if(!isObj(read))read={};
+  saved=store.get('saved',{}); if(!isObj(saved))saved={};
+  folders=store.get('folders',[]);folders=Array.isArray(folders)?folders.filter(f=>isObj(f)&&typeof f.id==='string'&&typeof f.name==='string'&&f.name):[];
+  const c=store.get('cache',null);
+  items=c&&Array.isArray(c.items)?c.items.filter(a=>isObj(a)&&a.doi):[];
+  if(!c)watches.forEach(w=>{delete w.oaAt}); // 列表没存下来，主题就要重新搜
+  fetchedAt=c&&c.at||0;complete=!!(c&&c.full);
+  oa=store.get('oa',{}); if(!isObj(oa))oa={};
+  mail=store.get('mail','');if(typeof mail!=='string')mail='';
+  oakey=store.get('oakey','');if(typeof oakey!=='string')oakey='';
+  prefs=Object.assign({tab:'unread',days:90,misc:false,abs:true},store.get('prefs',{}));
+  if(!['unread','all','saved'].includes(prefs.tab))prefs.tab='unread';
+}
+loadState();
+let folder=null,pick=null,kw='',shown=STEP,editing=false,keep=new Set(),busy=false,again=false,searchNo=0;
+
+// 动收藏之前先读一遍最新的，免得同时开着两个窗口时互相盖掉
+const unsaved=new Set();
+function syncSaved(){
+  if(!storageOK)return;
+  const v=store.get('saved',null);if(!unsaved.has('saved')&&isObj(v))saved=v;
+  const f=store.get('folders',null);if(!unsaved.has('folders')&&Array.isArray(f))folders=f.filter(x=>isObj(x)&&typeof x.id==='string'&&typeof x.name==='string'&&x.name);
+}
+function persist(k,v){
+  let ok=store.set(k,v);
+  // 空间满了先让出文章缓存（随时能重新查到），收藏和已读要保住
+  if(!ok&&storageOK&&k!=='cache'){try{localStorage.removeItem('jt1.cache')}catch(e){}ok=store.set(k,v)}
+  if(ok)unsaved.delete(k);else unsaved.add(k);
+  if(ok||!storageOK)return;
+  if(k==='cache')store.set('cache',{at:fetchedAt,full:complete,items:items.map(a=>Object.assign({},a,{abs:'',x:0}))});
+  else toast('浏览器存储空间满了，这次的改动没能存下来');
+}
+
+/* ---------- 整理 Crossref 的记录 ---------- */
+// 只取纯文字：DOMParser 生成的文档不会执行脚本，也不会加载图片
+function plain(s){
+  if(typeof s!=='string'||!s)return'';
+  s=s.replace(/<\/(?:jats:)?(?:p|title|sec)>/gi,'\u2029');
+  const t=new DOMParser().parseFromString(s,'text/html').body.textContent||'';
+  return t.split('\u2029').map(x=>x.replace(/\s+/g,' ').replace(/ ([,.;:)])(?=\s|$)/g,'$1').trim()).filter(Boolean).join('\n');
+}
+const pad=n=>String(n).padStart(2,'0');
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+function kindOf(raw,title,pub,created){
+  if(/^(author )?(correction|corrigendum|erratum|errata|retraction|expression of concern)\b/i.test(title)||/[\u2013\u2014:-]\s*(erratum|corrigendum|correction|retraction)$/i.test(title))return'勘误';
+  if(/^\s*book reviews?\b/i.test(title)||/^review of [\u201c"'\u2018]/i.test(title)||/\bISBN\b/.test(title)||/^\s*<i>(?:(?!<\/?i>)[\s\S])*<\/i>\s*$/i.test(raw))return'书评';
+  if(/^(front|back) ?matter$|cover and (front|back) matter|^(index|contributors|notes on contributors|about the contributors|books received|editorial board|editorial foreword|table of contents|masthead|issue information|announcements?|with thanks)$|^(thanks to|acknowledge?ments? (of|to)) (our )?(the )?(referees|reviewers)/i.test(title))return'杂项';
+  if(pub&&pub[0]&&created-Date.UTC(pub[0],(pub[1]||12)-1,pub[2]||28)>400*864e5)return'旧文补录';
+  return'';
+}
+function toItem(w){
+  if(!isObj(w)||!w.DOI)return null;
+  const raw=[].concat(w.title||[])[0]||'';
+  let title=plain(raw).replace(/\n/g,' ').replace(/\*+$/,'');
+  const pub=w.published&&w.published['date-parts']&&w.published['date-parts'][0]||null;
+  const created=w.created&&(w.created.timestamp||Date.parse(w.created['date-time']))||0;
+  if(!created)return null;
+  const kind=kindOf(raw,title,pub,created);
+  if(kind==='书评'){const m=raw.match(/^\s*book review:[\s\S]*?<i>([\s\S]*?)<\/i>/i);if(m)title='Book Review: '+plain(m[1])}
+  const sub=plain([].concat(w.subtitle||[])[0]||'').replace(/\n/g,' ');
+  if(sub&&!title.toLowerCase().includes(sub.toLowerCase()))title+=': '+sub;
+  const authors=(Array.isArray(w.author)?w.author:[]).map(a=>plain(a.name||[a.given,a.family].filter(Boolean).join(' '))).filter(Boolean);
+  return{doi:String(w.DOI).toLowerCase(),title:title||'（没有标题）',authors,
+    abs:plain(w.abstract||'').replace(/^abstract[\s:.]*\n?/i,''),
+    journal:plain([].concat(w['container-title']||[])[0]||''),
+    issns:Array.isArray(w.ISSN)?w.ISSN:[],created,pub,kind,
+    au:(Array.isArray(w.author)?w.author:[]).map(a=>plain(a.name||[a.family,a.given].filter(Boolean).join(', '))).filter(Boolean),
+    vol:plain(String(w.volume||'')),no:plain(String(w.issue||'')),pp:plain(String(w.page||''))};
+}
+const keywordsOf=w=>[...new Set((Array.isArray(w.keywords)?w.keywords:[]).map(k=>isObj(k)?plain(String(k.display_name||'')).slice(0,80):'').filter(Boolean))].slice(0,8);
+// OpenAlex 把摘要存成“词 → 位置”，这里拼回原文
+function unindex(ix){
+  if(!isObj(ix))return'';
+  const out=[];
+  for(const[w,ps]of Object.entries(ix))if(Array.isArray(ps))for(const p of ps)if(Number.isInteger(p)&&p>=0&&p<8000)out[p]=w;
+  return plain(out.filter(x=>x!=null).join(' ')).replace(/^abstract[\s:.]*\n?/i,'');
+}
+// OpenAlex 的记录整理成同样的格式
+function fromOpenAlex(w){
+  if(!isObj(w)||!w.id)return null;
+  const date=t=>typeof t==='string'?t.slice(0,10).split('-').map(Number):null;
+  const doi=String(w.doi||'').replace(/^https?:\/\/doi\.org\//i,''),wid=(String(w.id).match(/W\d+/)||[])[0];
+  const src=isObj(w.primary_location)?w.primary_location:{},b=isObj(w.biblio)?w.biblio:{};
+  const a=toItem({DOI:doi||'openalex:'+wid,title:[w.title||''],
+    author:(Array.isArray(w.authorships)?w.authorships:[]).map(x=>({name:x.raw_author_name||x.author&&x.author.display_name||''})),
+    'container-title':[src.raw_source_name||src.source&&src.source.display_name||''],ISSN:src.source&&src.source.issn||[],
+    created:{timestamp:Date.parse(w.created_date||'')||Date.parse(w.publication_date||'')||Date.now()},published:{'date-parts':[date(w.publication_date)]},
+    volume:b.volume,issue:b.issue,page:[b.first_page,b.last_page!==b.first_page&&b.last_page].filter(Boolean).join('-')});
+  if(a){
+    a.kw=keywordsOf(w);a.abs=unindex(w.abstract_inverted_index);a.x=Date.now();
+    if(w.type==='book-review')a.kind='书评';
+    a.oa=1;a.type=String(w.type||'');a.au=a.au.map(flipName)}
+  return a;
+}
+const flipName=n=>{const m=/,/.test(n)||/[\u3400-\u9fff]/.test(n)?null:n.match(/^(.*\S)\s+(\S+)$/);return m?m[2]+', '+m[1]:n};
+const jid=j=>j.issns[0];
+const journalOf=a=>journals.find(j=>j.issns.some(i=>a.issns.includes(i)));
+const watchesOf=a=>Array.isArray(a.via)?watches.filter(w=>a.via.includes(w.id)):[];
+const sources=a=>{const j=journalOf(a);return(j?[jid(j)]:[]).concat(watchesOf(a).map(w=>w.id))};
+const wname=w=>w.type==='cites'?'引用了《'+(w.q.length>60?w.q.slice(0,58)+'…':w.q)+'》':WT[w.type]+'：'+w.q;
+const cutoff=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()-prefs.days*864e5};
+
+/* ---------- 上次打开之后新上的文章 ---------- */
+// 记下上次见过的文章和当时订阅的期刊，对比出这次多出来的。半小时内重新打开算同一次。
+const LAG=14*864e5,RECHECK=3*36e5;
+const snap=()=>({at:Date.now(),js:journals.map(jid).concat(watches.map(w=>w.id)),dois:items.filter(a=>a.created>Date.now()-LAG-864e5).map(a=>a.doi)});
+const goodBase=b=>isObj(b)&&Number.isFinite(b.at)&&Array.isArray(b.js)&&Array.isArray(b.dois);
+let visit=store.get('visit',null);
+if(!isObj(visit)||!goodBase(visit.snap))visit=null;
+else if(Date.now()-visit.start>18e5||!goodBase(visit.base))visit={start:Date.now(),base:visit.snap,snap:visit.snap,seen:[]};
+if(visit&&!Array.isArray(visit.seen))visit.seen=[];
+let fresh=new Set();
+function updateFresh(){
+  if(!visit)visit={start:Date.now(),base:snap(),seen:[]};
+  const b=visit.base,js=new Set(b.js.filter(i=>!upgraded.has(i))),had=new Set(b.dois); // 搜索方式刚升级的追踪，补找到的旧文章不算新上
+  upgraded.clear();
+  items.forEach(a=>{if(!sources(a).some(x=>js.has(x)))had.add(a.doi)}); // 刚添加的期刊和追踪，已有文章不算新上
+  b.js=[...new Set([...b.js,...journals.map(jid),...watches.map(w=>w.id)])];b.dois=[...had];
+  items.forEach(a=>{if(!had.has(a.doi)&&a.created>b.at-LAG)fresh.add(a.doi)});
+  visit.snap=snap();persist('visit',visit);
+}
+const freshItems=()=>items.filter(a=>fresh.has(a.doi)&&!a.kind&&inScope(a)&&sources(a).some(i=>!(a.may||[]).includes(i)));
+function renderNews(){
+  const l=freshItems(),left=l.filter(a=>!read[a.doi]).length;
+  document.title=(left?'('+left+') ':'')+'期刊追踪';
+  const show=visit?l.filter(a=>!visit.seen.includes(a.doi)):[];
+  $('news').hidden=!show.length;if(!show.length)return;
+  const n=new Map();show.forEach(a=>{const j=journalOf(a),t=j?j.title:wname(watchesOf(a).find(w=>!(a.may||[]).includes(w.id))||watchesOf(a)[0]);n.set(t,(n.get(t)||0)+1)});
+  const top=[...n].sort((a,b)=>b[1]-a[1]);
+  const text='上次打开之后新上了 '+show.length+' 篇：'+top.slice(0,5).map(x=>x[0]+' '+x[1]+' 篇').join('、')+(top.length>5?'，还有另外 '+(top.length-5)+' 个来源':'')+'。';
+  const box=$('news').firstElementChild;if(box.textContent!==text)box.textContent=text;
+}
+$('news').lastElementChild.onclick=()=>{visit.seen=[...new Set([...visit.seen,...fresh])];persist('visit',visit);renderNews()};
+// 网页一直开着时，每隔三小时自己再查一次
+function recheck(){if(!busy&&!document.hidden&&Date.now()-fetchedAt>RECHECK)refresh()}
+setInterval(recheck,6e5);
+document.addEventListener('visibilitychange',recheck);
+
+/* ---------- 联网：一次只发一个请求 ---------- */
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let chain=Promise.resolve();
+// live 返回 false，说明还在排队时就已经用不上了，不必再发
+function api(path,base,live){const p=chain.then(()=>live&&!live()?null:request(path,base||API));chain=p.catch(()=>{});return p}
+// OpenAlex 的 429 有两种：今天的额度用完了，或者只是一时太密。前一种要它自己这么说才算
+async function why429(res){
+  let d=null;try{d=await res.json()}catch(e){}
+  const x=isObj(d)?d:{},text=[x.error,x.message].filter(t=>typeof t==='string').join(' '),reason=typeof x.reason==='string'?x.reason:'';
+  const sec=Number(res.headers.get('Retry-After'))||Number(x.retry_after||x.retryAfter)||Number((text.match(/(\d+(?:\.\d+)?) ?s(?:ec(?:ond)?s?)?\b/i)||[])[1])||0;
+  const daily=reason?reason==='daily_budget':/not_enough_credits|insufficient (budget|credits?)|resets? at midnight/i.test(text)||sec>3600;
+  return{daily,sec,sure:!!reason};
+}
+// 额度在世界时零点恢复，换成读者自己的时间，北京时间是早上 8 点
+function resetAt(){
+  const n=new Date(),d=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+1));
+  return(dayKey(d)===dayKey(n)?'今天':'明天')+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+}
+let lastEnd=0;
+async function request(path,base){
+  const who=base===OALEX?'OpenAlex':'Crossref';
+  for(let n=0;;n++){
+    const rest=lastEnd+GAP-Date.now();if(rest>0)await wait(Math.min(rest,GAP));
+    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),45000);
+    let res;const useKey=base===OALEX&&!!oakey&&!keyBad;
+    try{res=await fetch(base+path+(useKey?(path.includes('?')?'&':'?')+'api_key='+encodeURIComponent(oakey):''),{signal:ctl.signal,credentials:'omit'});if(res.ok){const d=await res.json();return base===OALEX?d:d.message}}
+    catch(e){}
+    finally{clearTimeout(timer);lastEnd=Date.now()}
+    if(res&&res.status===404)return null;
+    if(res&&useKey&&(res.status===401||res.status===403)){keyBad=true;paintKey();n--;continue} // 密钥失效时，照没有密钥的方式继续
+    const slow=!!res&&res.status===429;
+    if(res&&!res.ok&&!slow&&res.status<500)throw new Error(who+' 返回错误 '+res.status);
+    const lim=slow&&base===OALEX?await why429(res):null;
+    if(n>=2||lim&&(lim.daily||lim.sec>20)){
+      const err=new Error(lim?(lim.daily?'OpenAlex 今天的免费次数用完了，'+resetAt()+' 恢复':(lim.sure?'OpenAlex 那边一时太忙，不是次数用完了，':'OpenAlex 暂时不让查，')+(lim.sec>90?'过 '+Math.ceil(lim.sec/60)+' 分钟':'过一两分钟')+'再试'):slow?'查得太密，过一会儿再试'
+        :res?who+' 那边暂时出了问题，过一会儿再试':'没连上 '+who+'，可能是网络问题，也可能是查得太密，过一会儿再试');
+      err.stop=slow||!res;err.who=who;err.quota=!!lim&&lim.daily;err.brief=!!lim&&!lim.daily;
+      if(err.quota&&!useKey)err.tip='没填密钥时，用同一个网络地址的人（比如同一个 VPN 节点）共用这些次数。在左栏填上自己的密钥，就只算你自己的。';
+      throw err;
+    }
+    const after=slow&&Number(res.headers.get('Retry-After'))*1000;
+    const ms=lim?Math.max(lim.sec*1000,BRIEF[n]):slow?Math.min(Math.max(after||0,SLOW[n]),60000):RETRY[n];
+    if(slow&&busy)setStatus('查得太密，等 '+Math.round(ms/1000)+' 秒后自动再试');
+    await wait(ms);
+  }
+}
+const FIELDS='DOI,title,subtitle,author,abstract,container-title,ISSN,created,published,volume,issue,page';
+async function fetchWorks(js,onPage){
+  const from=new Date(cutoff()-864e5).toISOString().slice(0,10);
+  const issns=[...new Set(js.flatMap(j=>j.issns))];
+  const f=issns.map(i=>'issn:'+i).concat('type:journal-article','from-created-date:'+from).join(',');
+  const got=new Map();
+  for(let off=0;off<10000;off+=PAGE){
+    const m=await api('/works?filter='+f+'&sort=created&order=desc&rows='+PAGE+'&offset='+off+'&select='+FIELDS);
+    const list=m&&Array.isArray(m.items)?m.items:[];
+    const page=list.map(w=>{try{return toItem(w)}catch(e){return null}}).filter(Boolean);
+    page.forEach(a=>got.set(a.doi,a));
+    onPage(page);
+    if(!list.length||off+list.length>=(m['total-results']||0))break;
+  }
+  return got;
+}
+// 换成新记录时，保留之前补到的摘要和关键词
+function carry(to,from){
+  if(!to.abs&&from.abs)to.abs=from.abs;
+  if(!(to.kw&&to.kw.length)&&from.kw)to.kw=from.kw;
+  if(!to.x&&from.x)to.x=from.x;
+}
+let savedDirty=false;
+function merge(list){
+  syncSaved();
+  const m=new Map(items.map(a=>[a.doi,a]));
+  list.forEach(a=>{
+    const old=m.get(a.doi),via=[...new Set([...(old&&old.via||[]),...(a.via||[])])];
+    const best=old&&a.oa&&!old.oa?old:a; // 两边都有时用 Crossref 的，信息更全
+    if(via.length)best.via=via;
+    // 只要有一次是全名对上的，就不再算“可能是”
+    const sure=x=>x&&(x.via||[]).filter(i=>!(x.may||[]).includes(i))||[];
+    const doubt=[...new Set([...(old&&old.may||[]),...(a.may||[])])].filter(i=>!sure(old).includes(i)&&!sure(a).includes(i));
+    if(doubt.length)best.may=doubt;else delete best.may;
+    if(old)carry(best,best===a?old:a);
+    if(saved[a.doi]&&!best.oa){carry(best,saved[a.doi]);saved[a.doi]=Object.assign({},best,{sv:saved[a.doi].sv||0,fs:saved[a.doi].fs});savedDirty=true}
+    m.set(a.doi,best);
+  });
+  if(savedDirty){savedDirty=false;persist('saved',saved)}
+  items=[...m.values()].sort((a,b)=>b.created-a.created);
+}
+/* ---------- 追踪：作者、主题、引用 ---------- */
+const fold=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const words=t=>fold(t).replace(/['\u2019]s\b/g,'').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const CJK=/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+function sameAuthor(q,a){
+  if(!isObj(a))return false;
+  const fam=words(a.family||''),giv=words(a.given||''),all=words(a.name||''),Q=words(q);
+  const joined=x=>x.join('');
+  if(!Q.length)return false;
+  if([fam.concat(giv),giv.concat(fam),all].some(x=>x.length&&joined(x)===joined(Q)))return true;
+  const givenOK=(g,h)=>{ // 名要写全才算，单个首字母不算，免得同姓的都混进来
+    if(!g.length||!h.length||h[0].length<2&&!CJK.test(h[0]))return false;
+    if(joined(g)===joined(h))return true;
+    if(g[0]!==h[0])return false;
+    return h.slice(1).every((x,i)=>{const y=g[i+1];return!y||y.startsWith(x)||x.startsWith(y)});
+  };
+  const split=(f,g)=>{const n=f.length;if(!n||n>=Q.length)return false;
+    return joined(Q.slice(-n))===joined(f)&&givenOK(g,Q.slice(0,-n))||joined(Q.slice(0,n))===joined(f)&&givenOK(g,Q.slice(n))};
+  if(fam.length)return split(fam,giv);
+  return all.length>1&&split(all.slice(-1),all.slice(0,-1));
+}
+// 姓对得上、名只写了首字母（A. Walder、A. G. Walder、AG Walder），只能算“可能是”
+function maybeAuthor(q,a){
+  if(!isObj(a)||!a.family||!a.given||CJK.test(q))return false;
+  const Q=words(q),fam=words(a.family),raw=String(a.given).trim(),g=words(raw),n=fam.length;
+  if(!g.length||!n||n>=Q.length)return false;
+  const ini=g.every(x=>x.length===1)?g:/^[A-Z]{2,3}$/.test(raw)?[...raw.toLowerCase()]:null;
+  if(!ini)return false;
+  const fits=G=>ini[0]===G[0][0]&&ini.slice(1).every((c,i)=>!G[i+1]||G[i+1][0]===c);
+  return Q.slice(-n).join('')===fam.join('')&&fits(Q.slice(0,-n))||Q.slice(0,n).join('')===fam.join('')&&fits(Q.slice(n));
+}
+function onTopic(q,title){
+  if(CJK.test(q))return fold(title).replace(/\s+/g,'').includes(fold(q).replace(/\s+/g,''));
+  const Q=words(q),T=words(title);
+  if(!Q.length)return false;
+  return T.some((_,i)=>Q.every((x,k)=>{const y=T[i+k]||'';return k===Q.length-1?y===x||y===x+'s'||y===x+'es':y===x}));
+}
+const orcidOf=t=>(t.match(/\b\d{4}-\d{4}-\d{4}-\d{3}[\dXx]\b/)||[''])[0].toUpperCase();
+const MAYBE=15,TOPICGAP=20*36e5;
+const upgraded=new Set();let topicNote='';
+async function fetchWatch(w,noOA){
+  const from=t=>new Date(t).toISOString().slice(0,10);
+  let out=[],wide=false,may=[];
+  if(w.type==='cites'){
+    if(!w.wid){
+      const m=await api('/works/doi:'+encodeURIComponent(w.doi).replace(/%2F/gi,'/')+'?select=id',OALEX);
+      const id=m&&(String(m.id).match(/W\d+/)||[])[0];
+      if(!id)throw new Error('OpenAlex 里没有这篇论文');
+      w.wid=id;persist('watches',watches);
+    }
+    // 收录常比出版晚，所以出版日期多往前放一年，再按收录日期筛
+    const m=await api('/works?filter=cites:'+w.wid+',from_publication_date:'+from(cutoff()-365*864e5)+'&sort=publication_date:desc&per-page=100&select=id,doi,title,publication_date,created_date,type,authorships,primary_location,biblio,keywords,abstract_inverted_index',OALEX);
+    out=(m&&Array.isArray(m.results)?m.results:[]).map(x=>{try{return fromOpenAlex(x)}catch(e){return null}}).filter(Boolean);
+  }else{
+    const id=w.type==='author'&&orcidOf(w.q);
+    const q=id?'filter=orcid:'+id+',':(w.type==='author'?'query.author=':'query.title=')+encodeURIComponent(w.q)+'&filter=';
+    const m=await api('/works?'+q+'type:journal-article,from-created-date:'+from(cutoff()-864e5)+(id?'&sort=created':'&sort=relevance')+'&order=desc&rows='+WROWS+'&select='+FIELDS);
+    const list=m&&Array.isArray(m.items)?m.items:[];
+    const hit=list.filter(x=>isObj(x)&&(id||(w.type==='author'?(Array.isArray(x.author)?x.author:[]).some(a=>sameAuthor(w.q,a)):onTopic(w.q,plain([].concat(x.title||[])[0]||'')+' '+plain([].concat(x.subtitle||[])[0]||'')))));
+    wide=list.length===WROWS&&hit.length>WROWS*.7;
+    const conv=l=>l.map(x=>{try{return toItem(x)}catch(e){return null}}).filter(Boolean);
+    out=conv(hit);
+    if(w.type==='author'&&!id){
+      may=conv(list.filter(x=>isObj(x)&&!hit.includes(x)&&(Array.isArray(x.author)?x.author:[]).some(a=>maybeAuthor(w.q,a)))).filter(a=>!a.kind);
+      w.many=may.length>MAYBE?may.length:0; // 同姓同首字母的人太多时，列出来只会添乱
+      if(w.many)may=[];
+      items.forEach(a=>{if(Array.isArray(a.may)&&a.may.includes(w.id)){a.may=a.may.filter(i=>i!==w.id);a.via=(a.via||[]).filter(i=>i!==w.id)}});
+    }
+    if(w.type==='topic'){const more=await topicInAbstracts(w,noOA);out=out.concat(more.list);wide=wide||more.wide}
+    if(w.v!==4){w.v=4;upgraded.add(w.id)}
+    persist('watches',watches);
+  }
+  out.forEach(a=>a.via=[w.id]);
+  may.forEach(a=>{a.via=[w.id];a.may=[w.id]});
+  merge(out.concat(may));
+  const real=l=>new Set(l.filter(a=>a.created>=cutoff()&&!a.kind).map(a=>a.doi)).size;
+  return{n:real(out),may:real(may),wide};
+}
+// 摘要要靠 OpenAlex 搜。这种搜索最费额度，同一个主题一天搜一次就够；搜不了就只用上面按标题找到的
+async function topicInAbstracts(w,noOA){
+  const none={list:[],wide:false};
+  if(noOA||w.oaAt&&w.oaDays>=prefs.days&&Date.now()-w.oaAt<TOPICGAP)return none;
+  const q=term(w.q).replace(/"/g,'').trim();if(!q)return none;
+  try{
+    const m=await api('/works?filter=title_and_abstract.search:'+encodeURIComponent('"'+q+'"')+',primary_location.source.type:journal,type:article|review,from_publication_date:'+new Date(cutoff()-180*864e5).toISOString().slice(0,10)+'&sort=publication_date:desc&per-page=100&select=id,doi,title,publication_date,created_date,type,authorships,primary_location,biblio,keywords,abstract_inverted_index',OALEX);
+    w.oaAt=Date.now();w.oaDays=prefs.days;
+    const l=(m&&Array.isArray(m.results)?m.results:[]).map(x=>{try{return fromOpenAlex(x)}catch(e){return null}}).filter(Boolean);
+    return{list:l,wide:!!(m&&m.meta&&m.meta.count>100)&&Date.parse((m.results[m.results.length-1]||{}).publication_date)>cutoff()};
+  }catch(e){
+    topicNote='追主题这次只搜了标题'+(e.quota||e.brief?'，'+e.message:'');
+    return Object.assign({err:e},none);
+  }
+}
+async function refresh(){
+  if(busy){again=true;return}
+  busy=true;$('refresh').disabled=true;setStatus();
+  const failed=[],down=new Set();let reason='';topicNote='';
+  const js=journals.slice();
+  for(let i=0;i<js.length;i+=CHUNK){
+    const part=js.slice(i,i+CHUNK);
+    if(down.has('Crossref')){failed.push(...part);continue}
+    try{await fetchWorks(part,p=>{merge(p);renderInPlace()})}
+    catch(e){
+      reason=e.message;if(e.stop)down.add(e.who);
+      // 编号有问题时 Crossref 会拒绝整批，这时改为逐本查，免得一本拖累其他
+      if(/ 4\d\d$/.test(e.message)&&!/429$/.test(e.message)&&part.length>1){
+        for(const j of part){try{await fetchWorks([j],p=>{merge(p);renderInPlace()})}catch(x){failed.push(j);reason=x.message}}
+      }else failed.push(...part);
+    }
+  }
+  const ws=watches.slice();
+  for(const w of ws){
+    // 一个数据库连不上或限速，就不再继续发请求
+    if(down.has(w.type==='cites'?'OpenAlex':'Crossref')){failed.push({title:wname(w)});continue}
+    try{await fetchWatch(w,down.has('OpenAlex')||!!topicNote);renderInPlace()}catch(e){failed.push({title:wname(w)});reason=e.message;if(e.stop)down.add(e.who)}
+  }
+  const tasks=js.length+ws.length;
+  if(failed.length<tasks||!tasks){
+    fetchedAt=Date.now();
+    const old=Date.now()-366*864e5;
+    items=items.filter(a=>a.created>=old&&sources(a).length);
+    complete=!failed.length;persist('cache',{at:fetchedAt,items,full:complete});
+    updateFresh();
+  }
+  busy=false;$('refresh').disabled=false;
+  renderInPlace();
+  if(failed.length)setStatus(failed.length===tasks
+    ?reason+'。'+(items.length?'下面是上次的结果。':'')
+    :'有 '+failed.length+' 个没查到：'+failed.slice(0,3).map(j=>j.title).join('、')+(failed.length>3?' 等':'')+'（'+reason+'）');
+  if(again){again=false;refresh()}else enrich();
+}
+function setStatus(bad){
+  const s=$('status');s.className=bad?'bad':'';
+  if(bad){s.textContent=bad;return}
+  let t=busy?'正在查新文章…':'';
+  if(!busy&&fetchedAt){const d=new Date(fetchedAt);t='更新于 '+(dayKey(d)===dayKey(Date.now())?'今天':(d.getMonth()+1)+' 月 '+d.getDate()+' 日')+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
+  if(!busy&&enrichNote)t+=(t?' · ':'')+enrichNote;
+  if(!busy&&topicNote)t+=(t?' · ':'')+topicNote;
+  if(!storageOK)t+='（这个浏览器不让网页存数据，关掉后已读和收藏会丢）';
+  s.textContent=t;
+}
+
+/* ---------- 筛选与显示 ---------- */
+const inScope=a=>a.created>=cutoff()&&(prefs.misc||!a.kind)&&sources(a).length>0;
+function matches(a){
+  // 引号里的词组要连着出现
+  const words=[...kw.toLowerCase().replace(/[\u201c\u201d]/g,'"').matchAll(/"([^"]+)"|([^\s"]+)/g)].map(m=>(m[1]||m[2]).trim()).filter(Boolean);
+  if(!words.length)return true;
+  const hay=(a.title+' '+a.authors.join(' ')+' '+a.abs+' '+a.journal+' '+(a.kw||[]).join(' ; ')).toLowerCase();
+  return words.every(w=>hay.includes(w));
+}
+// 文章上记着收藏夹的编号。编号都失效时（收藏夹被删了、或是旧版本存的），算在默认收藏夹里，所以不会丢
+const MAIN='main',MAINNAME='默认收藏夹';
+const allFolders=()=>[{id:MAIN,name:MAINNAME},...folders];
+const foldersOf=a=>{const f=(Array.isArray(a.fs)?a.fs:[]).filter(i=>i===MAIN||folders.some(x=>x.id===i));return f.length?[...new Set(f)]:[MAIN]};
+const folderName=id=>(allFolders().find(f=>f.id===id)||{}).name||'';
+function current(){
+  if(prefs.tab==='old')return old.list;
+  let l;
+  if(prefs.tab==='saved')l=Object.values(saved).filter(a=>isObj(a)&&a.doi).sort((a,b)=>(b.sv||b.created)-(a.sv||a.created)).filter(a=>!folder||foldersOf(a).includes(folder));
+  else l=items.filter(a=>inScope(a)&&(prefs.tab==='all'||!read[a.doi]||keep.has(a.doi)));
+  if(pick)l=l.filter(a=>sources(a).includes(pick));
+  return l.filter(matches);
+}
+function dayTitle(t){
+  const k=dayKey(t),now=Date.now();
+  if(k===dayKey(now))return'今天';
+  if(k===dayKey(now-864e5))return'昨天';
+  const d=new Date(t);
+  return(d.getFullYear()!==new Date().getFullYear()?d.getFullYear()+' 年 ':'')+(d.getMonth()+1)+' 月 '+d.getDate()+' 日';
+}
+function issueNote(a){
+  if(!a.pub||!a.pub[0])return'';
+  const c=new Date(a.created),later=(a.pub[0]-c.getFullYear())*12+((a.pub[1]||12)-1-c.getMonth());
+  if(later>0)return a.pub[1]?a.pub[0]+' 年 '+a.pub[1]+' 月刊':a.pub[0]+' 年刊';
+  return'';
+}
+const pubText=p=>Array.isArray(p)&&p[0]?p[0]+' 年'+(p[1]?' '+p[1]+' 月':''):'';
+function card(a){
+  const byDate=prefs.tab==='saved'||prefs.tab==='old',isOld=prefs.tab==='old';
+  const isRead=!isOld&&!!read[a.doi],isSaved=!!saved[a.doi];
+  const art=el('article',isRead?'read':'');art.dataset.doi=a.doi;
+  const j=journalOf(a);
+  const src=el('div','j',[j?j.title:a.journal,byDate?pubText(a.pub):issueNote(a),a.kind].filter(Boolean).join(' · '));
+  if(!isOld&&fresh.has(a.doi))src.prepend(el('span','new','新'));
+  art.append(src);
+  const h=el('h3'),link=el('a','',a.title);
+  const noDoi=a.doi.startsWith('openalex:');
+  link.href=noDoi?'https://openalex.org/'+encodeURIComponent(a.doi.slice(9).toUpperCase()):'https://doi.org/'+encodeURIComponent(a.doi).replace(/%2F/gi,'/');
+  link.target='_blank';link.rel='noopener noreferrer';
+  h.append(link);art.append(h);
+  if(a.authors.length)art.append(el('div','au',a.authors.length>8?a.authors.slice(0,8).join(', ')+' 等 '+a.authors.length+' 人':a.authors.join(', ')));
+  const via=watchesOf(a);
+  if(via.length)art.append(el('div','via','来自追踪　'+via.map(w=>(a.may||[]).includes(w.id)?'可能是 '+w.q+'（作者名只写了缩写）':wname(w)).join('；')));
+  if(a.abs){const d=el('details');d.open=!!prefs.abs;d.append(el('summary','','摘要'),el('p','',a.abs));art.append(d)}
+  else if(a.x&&!a.kind)art.append(el('p','none',noDoi?'数据库里没有摘要，可以拿标题到网上搜':'数据库里没有摘要，点标题去期刊网站看'));
+  if(a.kw&&a.kw.length){
+    const k=el('div','kws');k.append(el('span','','自动关键词'));
+    a.kw.forEach(t=>{const b=el('button','kwb',t);b.type='button';b.title=isOld?'搜这个词':'只看带这个词的文章';k.append(b)});
+    art.append(k);
+  }
+  const acts=el('div','acts');
+  const r=el('button','rd',isRead?'标为未读':'标为已读');r.type='button';
+  const f=el('button','fav',isSaved?'★ 已收藏':'☆ 收藏');f.type='button';f.setAttribute('aria-pressed',isSaved);
+  const box=el('span','savebox'),m=el('button','infold','▾');m.type='button';m.title='选收藏夹';m.setAttribute('aria-label','选收藏夹');
+  box.append(f,m);
+  if(isOld)acts.append(box);else acts.append(r,box);
+  if(isSaved&&folders.length)art.append(el('div','via','收藏夹　'+foldersOf(saved[a.doi]).map(folderName).join('、')));
+  if(!noDoi){const on=watches.some(w=>w.type==='cites'&&w.doi===a.doi),c=el('button','cite',on?'正在追引用':'追引用');c.type='button';c.setAttribute('aria-pressed',on);acts.append(c)}
+  art.append(acts);
+  const free=mail&&oa[a.doi]&&oa[a.doi].u;
+  if(free&&/^https?:\/\//i.test(free)){const o=el('a','oa','免费全文');o.href=free;o.target='_blank';o.rel='noopener noreferrer';acts.prepend(o)}
+  if(mail&&seen&&!noDoi)seen.observe(art);
+  return art;
+}
+const findItem=doi=>prefs.tab==='old'&&old.list.find(x=>x.doi===doi)||saved[doi]||items.find(x=>x.doi===doi);
+function redraw(doi,focus){
+  const was=[...document.querySelectorAll('article')].find(x=>x.dataset.doi===doi);
+  const a=findItem(doi);
+  if(!was||!a)return;
+  const n=card(a),d0=was.querySelector('details'),d1=n.querySelector('details');
+  if(d0&&d1)d1.open=d0.open;
+  was.replaceWith(n);if(focus)n.querySelector(focus).focus();
+}
+function render(resetAbs){
+  const isOld=prefs.tab==='old',plainList=isOld||prefs.tab==='saved';
+  if(seen)seen.disconnect();
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===prefs.tab));
+  paintSavedTab();
+  $('days').value=String(prefs.days);$('misc').checked=!!prefs.misc;
+  $('absopen').checked=!!prefs.abs;
+  $('days').hidden=$('misclab').hidden=plainList;$('kw').hidden=isOld;$('oldform').hidden=!isOld;
+  if(isOld)fillOldJournals();
+  renderFolders();renderChips();
+  setStatus();renderSide();renderNews();
+  const l=current(),frag=document.createDocumentFragment();
+  let day='';
+  l.slice(0,isOld?l.length:shown).forEach(a=>{if(!plainList){const t=dayTitle(a.created);if(t!==day){day=t;frag.append(el('h2','day',t))}}frag.append(card(a))});
+  const open=new Map(resetAbs===true?[]:[...document.querySelectorAll('article details')].map(d=>[d.closest('article').dataset.doi,d.open]));
+  if(!l.length){
+    const e=el('p','empty',emptyText());
+    if(!isOld&&!busy&&(pick||kw.trim()||prefs.tab==='saved'&&folder)&&(prefs.tab!=='saved'||savedCount())){const c=el('button','main','清除筛选');c.type='button';c.onclick=clearFilters;e.append(c)}
+    frag.append(e);
+  }
+  frag.querySelectorAll('article').forEach(x=>{const d=x.querySelector('details');if(d&&open.has(x.dataset.doi))d.open=open.get(x.dataset.doi)});
+  $('list').replaceChildren(frag);
+  $('more').hidden=isOld?!old.more:l.length<=shown;$('more').disabled=isOld&&old.busy;
+  renderCount(l);
+}
+// 自动更新时保持正在看的那篇不跳动
+function renderInPlace(){
+  const a=scrollY>0&&[...document.querySelectorAll('article')].find(x=>x.getBoundingClientRect().bottom>0);
+  const doi=a&&a.dataset.doi,top=a&&a.getBoundingClientRect().top;
+  render();
+  const b=doi&&[...document.querySelectorAll('article')].find(x=>x.dataset.doi===doi);
+  if(b)scrollBy(0,b.getBoundingClientRect().top-top);
+}
+const pickName=()=>{const j=journals.find(j=>jid(j)===pick),w=watches.find(w=>w.id===pick);return j?j.title:w?wname(w)+(w.many?'。另有 '+w.many+' 篇作者只写了缩写，同姓的人太多，没有列出':''):''};
+const paintSavedTab=()=>{const n=savedCount();document.querySelector('[data-tab=saved]').textContent=n?'收藏 '+n:'收藏'};
+function renderCount(l){
+  paintSavedTab();
+  l=l||current();
+  if(prefs.tab==='old'){
+    $('count').textContent=old.note||(old.total?'找到 '+old.total+' 篇，列出了 '+l.length+' 篇':'');
+    $('readall').hidden=true;$('exp').hidden=!l.length;return;
+  }
+  const unread=l.filter(a=>!read[a.doi]).length;
+  $('count').textContent=(prefs.tab==='unread'?unread+' 篇未读':l.length+' 篇')+(prefs.tab==='saved'&&folder?'，在“'+folderName(folder)+'”里':'')+(pick?'，只看 '+pickName():'');
+  $('readall').hidden=prefs.tab==='saved'||!unread;
+  $('exp').hidden=!l.length;
+}
+const savedCount=()=>Object.values(saved).filter(a=>isObj(a)&&a.doi).length;
+function emptyText(){
+  if(prefs.tab==='old')return old.busy?'正在搜索…':old.done&&!old.note?'没有找到。换个词，或者把期刊和年份放宽一点。':'';
+  if(prefs.tab==='saved')return Object.keys(saved).length?(folder&&!kw.trim()&&!pick?'这个收藏夹还是空的。在文章下面点“☆ 收藏”旁边的小箭头，就能放进来。':'你有 '+savedCount()+' 篇收藏，但都不符合现在的筛选。'):'还没有收藏。在文章下面点“☆ 收藏”，就会留在这里。';
+  if(!journals.length&&!watches.length)return'还没有订阅期刊。点“添加期刊”开始。';
+  if(busy)return'正在查新文章，几秒就好…';
+  if(kw.trim())return'没有符合“'+kw.trim()+'”的文章。换个词，或者把时间范围调长一点。';
+  if(!items.length&&!fetchedAt)return'还没有拿到文章。';
+  const any=items.some(a=>inScope(a)&&(!pick||sources(a).includes(pick)));
+  if(prefs.tab==='unread'&&any)return'都读完了。';
+  if(watches.some(w=>w.id===pick))return'这段时间没有找到。可以把时间范围调长一点。';
+  return'这段时间没有新文章。有的期刊一年只出一两期，可以把时间范围调长一点。';
+}
+function renderSide(){
+  $('sidehead').textContent='订阅的期刊（'+journals.length+'）';
+  $('edit').setAttribute('aria-pressed',editing);$('edit').textContent=editing?'完成':'管理';$('reset').hidden=!editing;
+  const n={};let total=0;
+  items.forEach(a=>{if(inScope(a)&&!read[a.doi]){sources(a).forEach(k=>n[k]=(n[k]||0)+1);total++}});
+  const box=document.createDocumentFragment();
+  const row=(key,title,num,j)=>{
+    const d=el('div','jr'),b=el('button','pick');b.type='button';b.dataset.key=key||'';
+    b.setAttribute('aria-pressed',pick===key);
+    b.append(el('span','',title),el('span','n',num||''));d.append(b);
+    if(j&&editing){const x=el('button','del','删除');x.type='button';x.dataset.del=key;x.setAttribute('aria-label','删除 '+title);d.append(x)}
+    return d;
+  };
+  box.append(row(null,'全部',total));
+  const groups=[...new Set(journals.map(j=>j.group||MINE))];
+  groups.forEach(g=>{box.append(el('div','grp',g));journals.filter(j=>(j.group||MINE)===g).forEach(j=>box.append(row(jid(j),j.title,n[jid(j)],j)))});
+  if(watches.length){box.append(el('div','grp','追踪（所有期刊）'));watches.forEach(w=>box.append(row(w.id,wname(w),n[w.id],w)))}
+  $('journals').replaceChildren(box);
+}
+let toastTimer;
+function toast(text,undo){
+  const t=$('toast');t.hidden=false;t.firstElementChild.textContent=text;
+  const b=t.lastElementChild;b.hidden=!undo;b.onclick=()=>{t.hidden=true;undo&&undo()};
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true},8000);
+}
+
+/* ---------- 操作 ---------- */
+// 收藏页和新文章各用各的筛选。每次打开收藏页都从“全部收藏”开始，免得收藏了却看不见
+let newFilter={pick:null,kw:''};
+function switchTab(to){
+  const from=prefs.tab,isNew=t=>t==='unread'||t==='all';
+  if(isNew(from))newFilter={pick,kw};
+  if(isNew(to)){if(!isNew(from))({pick,kw}=newFilter)}
+  else{pick=null;kw='';if(to==='saved')folder=null}
+  if(pick&&!journals.some(j=>jid(j)===pick)&&!watches.some(w=>w.id===pick))pick=null;
+  $('kw').value=kw;prefs.tab=to;
+}
+function clearFilters(){pick=null;kw='';$('kw').value='';if(prefs.tab==='saved')folder=null;resetView()}
+function renderChips(){
+  const b=$('chips'),x=[];
+  const chip=(t,fn)=>{const c=el('button','x',t+' ✕');c.type='button';c.setAttribute('aria-label','去掉筛选：'+t);c.onclick=()=>{fn();resetView()};x.push(c)};
+  if(prefs.tab!=='old'){
+    if(prefs.tab==='saved'&&folder)chip('收藏夹：'+folderName(folder),()=>{folder=null});
+    if(pick)chip('来源：'+pickName().split('。')[0],()=>{pick=null});
+    if(kw.trim())chip('包含：'+kw.trim(),()=>{kw='';$('kw').value=''});
+  }
+  b.hidden=!x.length;b.replaceChildren(...(x.length?[el('span','','只显示'),...x]:[]));
+}
+function resetView(){keep.clear();shown=STEP;render()}
+function setRead(doi,on){if(on){read[doi]=1;keep.add(doi)}else delete read[doi];persist('read',read)}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{switchTab(b.dataset.tab);if(prefs.tab!=='old')persist('prefs',Object.assign({},prefs,prefs.tab==='old'?{tab:'unread'}:{}));resetView()});
+$('kw').oninput=e=>{kw=e.target.value;resetView()};
+$('days').onchange=e=>{prefs.days=+e.target.value;persist('prefs',Object.assign({},prefs,prefs.tab==='old'?{tab:'unread'}:{}));resetView();refresh()};
+$('misc').onchange=e=>{prefs.misc=e.target.checked;persist('prefs',Object.assign({},prefs,prefs.tab==='old'?{tab:'unread'}:{}));resetView()};
+$('more').onclick=()=>{if(prefs.tab==='old'){searchOld(true);return}shown+=STEP;render()};
+$('absopen').onchange=e=>{prefs.abs=e.target.checked;persist('prefs',Object.assign({},prefs,prefs.tab==='old'?{tab:'unread'}:{}));render(true)};
+$('refresh').onclick=()=>{keep.clear();refresh();render()};
+$('readall').onclick=()=>{
+  const l=current().filter(a=>!read[a.doi]).map(a=>a.doi);
+  l.forEach(d=>read[d]=1);persist('read',read);resetView();
+  toast('已把 '+l.length+' 篇标为已读',()=>{l.forEach(d=>delete read[d]);persist('read',read);render()});
+};
+function onTitle(e){
+  const link=e.target.closest('h3 a');if(!link||e.button>1||prefs.tab==='old')return;
+  const doi=link.closest('article').dataset.doi;
+  if(!read[doi])setTimeout(()=>{setRead(doi,true);redraw(doi);renderSide();renderCount();renderNews()},0);
+}
+$('list').addEventListener('auxclick',onTitle);
+$('list').addEventListener('click',e=>{
+  onTitle(e);
+  const k=e.target.closest('.kwb');
+  if(k){
+    const t='"'+k.textContent.replace(/"/g,'')+'"';
+    if(prefs.tab==='old'){$('oq').value=t;$('oa').value='';searchOld()}
+    else{kw=$('kw').value=t;resetView();$('kw').scrollIntoView({block:'nearest'})}
+    return;
+  }
+  const b=e.target.closest('.acts button');if(!b)return;
+  if(b.classList.contains('fav'))syncSaved();
+  const doi=b.closest('article').dataset.doi;
+  if(b.classList.contains('rd')){setRead(doi,!read[doi]);redraw(doi,'.rd')}
+  else if(b.classList.contains('infold')){openFolders(doi);return}
+  else if(b.classList.contains('cite')){
+    const w=watches.find(w=>w.type==='cites'&&w.doi===doi);
+    if(w)dropWatch(w);
+    else{
+      const a=findItem(doi),res=addWatch({type:'cites',q:a.title,doi});
+      if(res.error)toast(res.error);
+      else{toast('以后谁引用了这篇，会出现在列表里',()=>dropWatch(res.w,true));res.done.catch(e=>toast('引用没查到：'+e.message))}
+    }
+    redraw(doi,'.cite');
+  }
+  else{
+    if(saved[doi]){
+      const a=saved[doi];delete saved[doi];persist('saved',saved);
+      const n=foldersOf(a).length;
+      if(prefs.tab==='saved')render();else redraw(doi,'.fav');
+      toast(n>1?'已取消收藏，从 '+n+' 个收藏夹里都拿掉了':'已取消收藏',()=>{syncSaved();saved[doi]=a;persist('saved',saved);render()});
+    }else{const a=findItem(doi);if(a){saved[doi]=Object.assign({},a,{sv:Date.now()});persist('saved',saved);redraw(doi,'.fav')}}
+  }
+  renderSide();renderCount();renderNews();
+});
+$('journals').addEventListener('click',e=>{
+  const d=e.target.closest('[data-del]');
+  if(d){
+    const w=watches.find(x=>x.id===d.dataset.del);if(w){dropWatch(w);return}
+    const before=journals.slice(),j=journals.find(x=>jid(x)===d.dataset.del);
+    journals=journals.filter(x=>x!==j);if(pick===d.dataset.del)pick=null;
+    persist('journals',journals);resetView();
+    toast('已删除 '+j.title,()=>{journals=before;persist('journals',journals);render()});
+    return;
+  }
+  const b=e.target.closest('.pick');if(b){pick=b.dataset.key||null;if(prefs.tab==='old'){const to=pick;switchTab('unread');pick=to}resetView()}
+});
+$('edit').onclick=()=>{editing=!editing;renderSide()};
+$('reset').onclick=()=>{
+  const before=journals.slice();
+  journals=DEFAULTS.concat(journals.filter(j=>!DEFAULTS.some(d=>d.issns.some(i=>j.issns.includes(i)))));
+  persist('journals',journals);pick=null;resetView();refresh();
+  toast('默认的 17 本都在了，自己添加的也保留着',()=>{journals=before;persist('journals',journals);render()});
+};
+
+/* ---------- 收藏夹 ---------- */
+function renderFolders(){
+  const b=$('fbar');b.hidden=prefs.tab!=='saved';if(b.hidden)return;
+  if(folder&&folder!==MAIN&&!folders.some(f=>f.id===folder))folder=null;
+  const n={},all=Object.values(saved).filter(a=>isObj(a)&&a.doi);
+  all.forEach(a=>foldersOf(a).forEach(i=>n[i]=(n[i]||0)+1));
+  const btn=(text,fn,on)=>{const x=el('button',on===undefined?'tool':'',text);x.type='button';if(on!==undefined)x.setAttribute('aria-pressed',on);x.onclick=fn;return x};
+  const go=id=>()=>{folder=id;shown=STEP;render()};
+  const row=[btn('全部 '+all.length,go(null),!folder),...allFolders().map(f=>btn(f.name+' '+(n[f.id]||0),go(f.id),folder===f.id)),btn('新建收藏夹',()=>nameFolder(null))];
+  if(folder&&folder!==MAIN)row.push(btn('改名',()=>nameFolder(folder)),btn('删除这个收藏夹',()=>dropFolder(folder)));
+  b.replaceChildren(...row);
+}
+function checkName(name,self){
+  if(!name)return'给收藏夹起个名字。';
+  if(allFolders().some(f=>f.id!==self&&f.name.toLowerCase()===name.toLowerCase()))return'已经有一个叫这个名字的收藏夹了。';
+  if(!self&&folders.length>=50)return'收藏夹最多 50 个。';
+  return'';
+}
+const cleanName=t=>t.replace(/\s+/g,' ').trim().slice(0,40);
+function makeFolder(name){syncSaved();const f={id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name};folders=folders.concat(f);persist('folders',folders);return f}
+let naming=null;
+function nameFolder(id){naming=id;$('ntitle').textContent=id?'给收藏夹改名':'新建收藏夹';$('nname').value=id?folderName(id):'';$('nmsg').textContent='';$('ndlg').showModal();$('nname').focus();$('nname').select()}
+$('nclose').onclick=()=>$('ndlg').close();
+$('nform').onsubmit=e=>{
+  e.preventDefault();const name=cleanName($('nname').value),bad=checkName(name,naming);
+  if(bad){$('nmsg').textContent=bad;return}
+  if(naming){folders=folders.map(f=>f.id===naming?{id:f.id,name}:f);persist('folders',folders)}
+  else{folder=makeFolder(name).id;shown=STEP}
+  $('ndlg').close();render();
+};
+function dropFolder(id){
+  const before=folders,name=folderName(id),inside=Object.values(saved).filter(a=>isObj(a)&&foldersOf(a).includes(id)),alone=inside.filter(a=>foldersOf(a).length===1).length;
+  folders=folders.filter(f=>f.id!==id);folder=null;persist('folders',folders);render();
+  toast('已删除收藏夹“'+name+'”'+(alone?'，里面的 '+alone+' 篇移到了默认收藏夹':inside.length?'，里面的文章都还在别的收藏夹里':''),()=>{folders=before;folder=id;persist('folders',folders);render()});
+}
+let filing=null;
+function openFolders(doi){
+  filing=findItem(doi);if(!filing)return;
+  $('fwhat').textContent=filing.title;$('fnew').value='';$('fmsg').textContent='';paintFiling();$('fdlg').showModal();
+}
+function paintFiling(){
+  const a=saved[filing.doi],on=a?foldersOf(a):[];
+  $('flist').replaceChildren(...allFolders().map(f=>{
+    const l=el('label'),c=el('input');c.type='checkbox';c.checked=on.includes(f.id);c.onchange=()=>fileInto(f.id,c.checked);l.append(c,el('span','',f.name));return l;
+  }));
+}
+function fileInto(id,on){
+  syncSaved();
+  const doi=filing.doi,a=saved[doi],now=a?foldersOf(a):[],next=on?[...new Set([...now,id])]:now.filter(i=>i!==id);
+  if(next.length)saved[doi]=Object.assign({},a||filing,{sv:a&&a.sv||Date.now(),fs:next});else delete saved[doi];
+  persist('saved',saved);
+  $('fmsg').textContent=next.length?'已放进：'+next.map(folderName).join('、'):'一个都没勾，这篇就不在收藏里了。';
+  if(!next.length)filing=Object.assign({},filing,{fs:undefined});
+}
+$('fform').onsubmit=e=>{
+  e.preventDefault();const name=cleanName($('fnew').value),bad=checkName(name);
+  if(bad){$('fmsg').textContent=bad;return}
+  fileInto(makeFolder(name).id,true);$('fnew').value='';paintFiling();
+};
+$('fclose').onclick=()=>$('fdlg').close();
+$('fdlg').addEventListener('close',()=>renderInPlace());
+
+/* ---------- 添加追踪 ---------- */
+const WMAX=40;
+function addWatch(w){
+  const same=x=>x.type===w.type&&(w.type==='cites'?x.doi===w.doi:words(x.q).join(' ')===words(w.q).join(' '));
+  if(watches.some(same))return{error:'已经在追踪了。'};
+  if(watches.length>=WMAX)return{error:'最多追踪 '+WMAX+' 个，先在“管理”里删掉几个。'};
+  w.id='w'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);w.v=4;
+  watches=watches.concat(w);persist('watches',watches);render();
+  return{w,done:fetchWatch(w).then(x=>{persist('cache',{at:fetchedAt,items,full:complete});if(visit)updateFresh();renderInPlace();enrich();return x})};
+}
+function dropWatch(w,quiet){
+  const before=watches;watches=watches.filter(x=>x!==w);if(pick===w.id)pick=null;
+  persist('watches',watches);render();
+  if(!quiet)toast('已停止追踪 '+wname(w),()=>{watches=before;persist('watches',watches);render()});
+}
+const HINT={
+  author:['例如 Andrew Walder','写全名，先名后姓或先姓后名都行。只写了缩写的也会列出来，标成“可能是”。同名的人会混在一起，知道对方的 ORCID（学者编号）就直接填编号，最准。'],
+  topic:['例如 Red Guard','找标题或摘要里连着出现这个词组的文章，词组越具体越好。数据库里没有摘要的，只能靠标题找到。'],
+  cites:['论文标题或 DOI','先搜到那篇论文，再点“追踪”。引用关系来自 OpenAlex，通常比论文上线晚几天到几周。']
+};
+const wtype=()=>document.querySelector('[name=wt]:checked').value;
+function paintW(){const t=wtype();$('wq').placeholder=HINT[t][0];$('wq').setAttribute('aria-label',HINT[t][0]);$('whint').textContent=HINT[t][1];$('wgo').textContent=t==='cites'?'搜索':'追踪';$('wmsg').textContent='';$('wresults').replaceChildren()}
+document.querySelectorAll('[name=wt]').forEach(x=>x.onchange=paintW);
+$('wadd').onclick=()=>{$('wq').value='';paintW();$('wdlg').showModal();$('wq').focus()};
+$('wclose').onclick=()=>$('wdlg').close();
+const range=()=>$('days').selectedOptions[0].textContent;
+function reportWatch(res,name){
+  if(res.error){$('wmsg').textContent=res.error;return}
+  $('wmsg').textContent='已开始追踪 '+name+'，正在查…';
+  res.done.then(x=>{$('wmsg').textContent='已开始追踪 '+name+'。'+range()+(x.n?'有 '+x.n+' 篇。':'还没有找到'+(res.w.type==='author'?'，可以核对一下拼写。':'。'))+(x.may?'另有 '+x.may+' 篇作者名只写了缩写，标成“可能是”。':'')+(res.w.many?'还有 '+res.w.many+' 篇只写了缩写，同姓的人太多，没有列出，填 ORCID 会更准。':'')+(x.wide?'这个词太宽，只能取一部分，换个具体的词组会更准。':'')+(res.w.type==='topic'&&topicNote?topicNote+'。':'')})
+    .catch(e=>{$('wmsg').textContent='已加上 '+name+'，但这次没查到：'+e.message+'。'});
+}
+let wNo=0;
+$('wform').onsubmit=async e=>{
+  e.preventDefault();
+  const q=$('wq').value.trim().replace(/\s+/g,' '),t=wtype(),msg=$('wmsg');if(!q)return;
+  $('wresults').replaceChildren();
+  if(t!=='cites'){
+    if(!words(q).length){msg.textContent='请输入文字。';return}
+    if(t==='author'&&!orcidOf(q)&&words(q).length<2&&!CJK.test(q)){msg.textContent='只写姓会混进太多人，请写全名。';return}
+    const w={type:t,q:t==='author'&&orcidOf(q)||q};
+    reportWatch(addWatch(w),wname(w));return;
+  }
+  const no=++wNo,doi=(q.match(/10\.\d{4,9}\/\S+/)||[''])[0].replace(/[.,;)]+$/,'');
+  msg.textContent='正在搜索…';$('wgo').disabled=true;
+  try{
+    const sel='DOI,title,author,container-title,published';
+    const list=doi?[await api('/works/'+encodeURIComponent(doi))]:((await api('/works?rows=8&query.bibliographic='+encodeURIComponent(q)+'&select='+sel))||{}).items||[];
+    if(no!==wNo)return;
+    const rows=list.filter(x=>isObj(x)&&x.DOI).map(x=>({doi:String(x.DOI).toLowerCase(),title:plain([].concat(x.title||[])[0]||'').replace(/\n/g,' ')||x.DOI,
+      info:[(Array.isArray(x.author)?x.author:[]).slice(0,3).map(a=>plain(a.name||a.family||'')).filter(Boolean).join(', '),plain([].concat(x['container-title']||[])[0]||''),x.published&&x.published['date-parts']&&x.published['date-parts'][0][0]].filter(Boolean).join(' · ')}));
+    msg.textContent=rows.length?'':doi?'Crossref 里没有这个 DOI。':'没有搜到，检查一下标题，或者改用 DOI。';
+    $('wresults').replaceChildren(...rows.map(x=>{
+      const li=el('li'),box=el('div'),b=el('button','main');b.type='button';
+      box.append(el('b','',x.title),el('small','',x.info));
+      const paint=()=>{const on=watches.some(w=>w.type==='cites'&&w.doi===x.doi);b.disabled=on;b.textContent=on?'已追踪':'追踪';b.setAttribute('aria-label',(on?'已追踪 ':'追踪 ')+x.title)};
+      b.onclick=()=>{const w={type:'cites',q:x.title,doi:x.doi};reportWatch(addWatch(w),'这篇论文的引用');paint()};
+      paint();li.append(box,b);return li;
+    }));
+  }catch(x){if(no===wNo)msg.textContent=x.message+'。'}
+  finally{if(no===wNo)$('wgo').disabled=false}
+};
+
+/* ---------- 导出到 Zotero（RIS 格式） ---------- */
+function toRIS(list){
+  const one=t=>String(t==null?'':t).replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g,' ').trim();
+  const TY={book:'BOOK','book-chapter':'CHAP','reference-entry':'CHAP',dissertation:'THES',preprint:'UNPB',report:'RPRT'};
+  return list.map(a=>{
+    const L=[],put=(k,v)=>{v=one(v);if(v)L.push(k+'  - '+v)};
+    const ty=TY[a.type]||'JOUR';
+    L.push('TY  - '+ty);
+    put('TI',a.title);
+    (Array.isArray(a.au)?a.au:(a.authors||[]).map(flipName)).forEach(x=>put('AU',x));
+    put(ty==='BOOK'?'PB':'T2',a.journal);
+    const p=Array.isArray(a.pub)?a.pub:[];
+    if(p[0]){put('PY',p[0]);put('DA',[p[0],p[1]&&pad(p[1]),p[1]&&p[2]&&pad(p[2])].filter(Boolean).join('/'))}
+    put('VL',a.vol);put('IS',a.no);
+    const pg=one(a.pp).split(/\s*[-\u2013]\s*/);put('SP',pg[0]);put('EP',pg[1]);
+    put('SN',(a.issns||[])[0]);
+    if(!a.doi.startsWith('openalex:')){put('DO',a.doi);put('UR','https://doi.org/'+encodeURIComponent(a.doi).replace(/%2F/gi,'/'))}
+    put('AB',a.abs);
+    (a.kw||[]).forEach(x=>put('KW',x));
+    L.push('ER  - ');
+    return L.join('\r\n');
+  }).join('\r\n\r\n')+'\r\n';
+}
+function download(data,type,name){
+  const u=URL.createObjectURL(new Blob([data],{type})),x=el('a');
+  x.href=u;x.download=name;document.body.append(x);x.click();x.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),6e4);
+}
+// 导出的是当前列表里符合条件的全部文章，不只是屏幕上画出来的
+const chosen=()=>current().filter(a=>prefs.tab!=='unread'||!read[a.doi]);
+const linkOf=a=>a.doi.startsWith('openalex:')?'https://openalex.org/'+encodeURIComponent(a.doi.slice(9).toUpperCase()):'https://doi.org/'+encodeURIComponent(a.doi).replace(/%2F/gi,'/');
+const flat=t=>String(t==null?'':t).replace(/\s+/g,' ').trim();
+function toText(l){
+  return l.map((a,i)=>(i+1)+'. '+[flat((a.authors||[]).join(', ')),a.pub&&a.pub[0],flat(a.title),flat(a.journal),linkOf(a)].filter(Boolean).map((x,k,all)=>k<all.length-1?String(x).replace(/[.\s]+$/,'')+(/[?!]$/.test(x)?' ':'. '):x).join('')).join('\n');
+}
+function toCSV(l){
+  // 以 = + - @ 开头的格子前面加单引号，免得被表格软件当公式执行
+  const c=t=>{t=flat(t);if(/^[=+\-@]/.test(t))t="'"+t;return'"'+t.replace(/"/g,'""')+'"'};
+  const date=p=>Array.isArray(p)&&p[0]?[p[0],p[1]&&pad(p[1]),p[1]&&p[2]&&pad(p[2])].filter(Boolean).join('-'):'';
+  return'\ufeff'+[['标题','作者','期刊','出版日期','关键词（OpenAlex 自动标注）','摘要','DOI'],
+    ...l.map(a=>[a.title,(a.authors||[]).join('; '),a.journal,date(a.pub),(a.kw||[]).join('; '),a.abs,a.doi.startsWith('openalex:')?linkOf(a):a.doi])].map(x=>x.map(c).join(',')).join('\r\n')+'\r\n';
+}
+function openExport(){
+  const l=chosen(),t={unread:'未读',all:'全部',saved:'收藏',old:'查旧文章里已经列出的'}[prefs.tab];
+  const cond=prefs.tab==='old'?'':[prefs.tab==='saved'&&folder&&'收藏夹“'+folderName(folder)+'”',pick&&'只看 '+pickName(),kw.trim()&&'筛选“'+kw.trim()+'”'].filter(Boolean).join('，');
+  $('ewhat').textContent=l.length?'会导出 '+l.length+' 篇：'+t+(cond?'，'+cond:'')+'。想换范围，先在列表上切换或筛选。':'当前列表是空的，没有可以导出的文章。';
+  ['etext','ecsv','ris','epub'].forEach(x=>$(x).disabled=!l.length);
+  $('emsg').textContent='';$('ebox').hidden=true;$('edlg').showModal();
+}
+$('exp').onclick=$('exp2').onclick=openExport;
+$('eclose').onclick=()=>$('edlg').close();
+async function copyText(text,box){
+  try{await navigator.clipboard.writeText(text);return true}
+  catch(e){box.hidden=false;box.value=text;box.focus();box.select();try{return document.execCommand('copy')}catch(x){return false}}
+}
+$('etext').onclick=async()=>{
+  const l=chosen(),ok=await copyText(toText(l),$('ebox'));
+  $('emsg').textContent=ok?'已复制 '+l.length+' 篇，去别处粘贴就行。':'浏览器没让复制，请在上面的框里手动全选复制。';
+};
+$('ecsv').onclick=()=>{const l=chosen();download(toCSV(l),'text/csv;charset=utf-8','articles-'+dayKey(Date.now())+'.csv');$('emsg').textContent='已导出 '+l.length+' 篇。'};
+$('ris').onclick=()=>{
+  const l=chosen();if(!l.length)return;
+  download(toRIS(l),'application/x-research-info-systems','zotero-import-'+dayKey(Date.now())+'.ris');
+  $('emsg').textContent='已导出 '+l.length+' 篇。在 Zotero 的“文件”菜单选“导入”，再选这个文件。';
+};
+
+/* ---------- 导出 EPUB（可导入 MarginNote 等阅读软件） ---------- */
+// 去掉 XML 不允许的字符，再转义
+const xml=t=>String(t==null?'':t).replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g,'\ufffd').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,'')
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^c>>>1:c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^c>>>8;return(c^0xFFFFFFFF)>>>0}
+function zip(files){ // 只打包、不压缩
+  const enc=new TextEncoder(),d=new Date(),out=[],dir=[];let at=0,dirLen=0;
+  const time=d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1,date=(d.getFullYear()-1980)<<9|(d.getMonth()+1)<<5|d.getDate();
+  const head=(sig,len,f)=>{const v=new DataView(new ArrayBuffer(len));v.setUint32(0,sig,true);f(v);return new Uint8Array(v.buffer)};
+  for(const[name,text]of files){
+    const n=enc.encode(name),b=enc.encode(text),c=crc32(b);
+    const common=(v,o)=>{v.setUint16(o,20,true);v.setUint16(o+2,0x0800,true);v.setUint16(o+6,time,true);v.setUint16(o+8,date,true);v.setUint32(o+10,c,true);v.setUint32(o+14,b.length,true);v.setUint32(o+18,b.length,true);v.setUint16(o+22,n.length,true)};
+    out.push(head(0x04034b50,30,v=>common(v,4)),n,b);
+    const pos=at;dir.push(head(0x02014b50,46,v=>{v.setUint16(4,20,true);common(v,6);v.setUint32(42,pos,true)}),n);
+    at+=30+n.length+b.length;dirLen+=46+n.length;
+  }
+  return new Blob([...out,...dir,head(0x06054b50,22,v=>{v.setUint16(8,files.length,true);v.setUint16(10,files.length,true);v.setUint32(12,dirLen,true);v.setUint32(16,at,true)})]);
+}
+function toEPUB(list){
+  const X='<?xml version="1.0" encoding="UTF-8"?>\n',name='期刊追踪：导出的文章 '+dayKey(Date.now());
+  const id='urn:uuid:'+([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+  const page=(title,body,lang)=>X+'<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="'+lang+'" xml:lang="'+lang+'">\n<head><title>'+xml(title)+'</title><link rel="stylesheet" type="text/css" href="style.css"/></head>\n<body>\n'+body+'\n</body>\n</html>\n';
+  const when=p=>Array.isArray(p)&&p[0]?p[0]+' 年'+(p[1]?' '+p[1]+' 月':'')+(p[1]&&p[2]?' '+p[2]+' 日':''):'';
+  const arts=list.map((a,i)=>{
+    const file='a'+String(i+1).padStart(4,'0'),j=[a.journal,a.vol&&'第 '+a.vol+' 卷',a.no&&'第 '+a.no+' 期',a.pp&&'第 '+a.pp+' 页'].filter(Boolean).join('，');
+    const nd=a.doi.startsWith('openalex:'),url=nd?'https://openalex.org/'+encodeURIComponent(a.doi.slice(9).toUpperCase()):'https://doi.org/'+encodeURIComponent(a.doi).replace(/%2F/gi,'/');
+    const line=(k,v)=>v?'<p class="m">'+k+'：'+v+'</p>\n':'';
+    return{file,title:a.title,html:page(a.title,'<h1 lang="en" xml:lang="en">'+xml(a.title)+'</h1>\n'+line('作者',xml((a.authors||[]).join('; ')))+line('期刊',xml(j))+line('出版日期',when(a.pub))
+      +line(nd?'链接':'DOI','<a href="'+xml(url)+'">'+xml(nd?url:a.doi)+'</a>')+line('关键词（OpenAlex 自动标注）',xml((a.kw||[]).join('; ')))+'<h2>摘要</h2>\n'
+      +(a.abs?a.abs.split('\n').filter(Boolean).map(t=>'<p lang="en" xml:lang="en">'+xml(t)+'</p>').join('\n'):'<p>数据库里没有摘要，'+(nd?'可以拿标题到网上搜。':'点上面的 DOI 去期刊网站看。')+'</p>'),'zh-CN')};
+  });
+  const nav=page('目录','<nav epub:type="toc" id="toc"><h1>目录</h1><ol>\n'+arts.map(a=>'<li><a href="'+a.file+'.xhtml">'+xml(a.title)+'</a></li>').join('\n')+'\n</ol></nav>','zh-CN');
+  const ncx=X+'<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="'+id+'"/><meta name="dtb:depth" content="1"/><meta name="dtb:totalPageCount" content="0"/><meta name="dtb:maxPageNumber" content="0"/></head><docTitle><text>'+xml(name)+'</text></docTitle><navMap>\n'
+    +arts.map((a,i)=>'<navPoint id="n'+(i+1)+'" playOrder="'+(i+1)+'"><navLabel><text>'+xml(a.title)+'</text></navLabel><content src="'+a.file+'.xhtml"/></navPoint>').join('\n')+'\n</navMap></ncx>\n';
+  const opf=X+'<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="zh-CN"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">'+id+'</dc:identifier><dc:title>'+xml(name)+'</dc:title><dc:language>zh-CN</dc:language><dc:language>en</dc:language><meta property="dcterms:modified">'+new Date().toISOString().slice(0,19)+'Z</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/><item id="css" href="style.css" media-type="text/css"/>'
+    +arts.map(a=>'<item id="'+a.file+'" href="'+a.file+'.xhtml" media-type="application/xhtml+xml"/>').join('')+'</manifest><spine toc="ncx"><itemref idref="nav"/>'+arts.map(a=>'<itemref idref="'+a.file+'"/>').join('')+'</spine></package>\n';
+  return zip([['mimetype','application/epub+zip'],
+    ['META-INF/container.xml',X+'<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>\n'],
+    ['OEBPS/content.opf',opf],['OEBPS/nav.xhtml',nav],['OEBPS/toc.ncx',ncx],
+    ['OEBPS/style.css','body{line-height:1.6}h1{font-size:1.4em;line-height:1.35}h2{font-size:1.05em;margin-top:1.4em}.m{margin:.2em 0}\n'],
+    ...arts.map(a=>['OEBPS/'+a.file+'.xhtml',a.html])]);
+}
+$('epub').onclick=()=>{
+  const l=chosen();if(!l.length)return;
+  download(toEPUB(l),'application/epub+zip','articles-'+dayKey(Date.now())+'.epub');
+  $('emsg').textContent='已导出 '+l.length+' 篇，每篇一节。在 MarginNote 里导入这个文件就能摘录。';
+};
+
+/* ---------- 分享和导入订阅单：每行一条，竖线分隔 ---------- */
+const HEAD='期刊追踪 · 订阅单';
+const cell=t=>String(t||'').replace(/[|｜\s]+/g,' ').trim();
+function listText(){
+  return[HEAD,...journals.map(j=>['期刊',cell(j.title),j.issns.join(' '),cell(j.group||'')].filter((x,i)=>x||i<3).join(' | ')),
+    ...watches.map(w=>[WT[w.type],cell(w.q)].concat(w.type==='cites'?w.doi:[]).join(' | '))].join('\n');
+}
+function parseList(text){
+  const js=[],ws=[];let bad=0;
+  text.slice(0,2e5).split(/\r?\n/).slice(0,500).forEach(line=>{
+    const c=line.split(/[|｜]/).map(x=>x.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'').trim());
+    if(c.length<2){if(line.trim()&&!line.includes('订阅单'))bad++;return}
+    const name=c[1].slice(0,300);
+    if(c[0]==='期刊'){
+      const is=[...new Set((c[2]||'').split(/[\s,，/]+/).map(normISSN).filter(i=>i&&issnOK(i)))].slice(0,4);
+      if(name&&is.length)js.push({group:(c[3]||'').slice(0,20)||MINE,title:name,issns:is});else bad++;
+    }else if(c[0]==='作者'||c[0]==='主题'){
+      if(words(name).length)ws.push({type:c[0]==='作者'?'author':'topic',q:name});else bad++;
+    }else if(c[0]==='引用'){
+      const d=c.slice(2).join('|').trim().toLowerCase();
+      if(name&&/^10\.\d{4,9}\/\S+$/.test(d)&&d.length<300)ws.push({type:'cites',q:name,doi:d});else bad++;
+    }else bad++;
+  });
+  return{js:js.slice(0,150),ws,bad};
+}
+$('share').onclick=()=>{$('sout').value=listText();$('sin').value='';$('impmsg').textContent='';$('scopy').textContent='复制';$('sdlg').showModal()};
+$('sclose').onclick=()=>$('sdlg').close();
+$('scopy').onclick=async()=>{
+  const ok=await copyText($('sout').value,$('sout'));
+  $('scopy').textContent=ok?'已复制':'没复制成，请手动全选复制';
+};
+$('simp').onclick=()=>{
+  const text=$('sin').value,msg=$('impmsg');if(!text.trim()){msg.textContent='先把收到的订阅单粘贴进来。';return}
+  const p=parseList(text);
+  if(!p.js.length&&!p.ws.length){msg.textContent='没认出来。订阅单的每一行应该像这样：期刊 | American Journal of Sociology | 0002-9602';return}
+  let nj=0,nw=0,full=false;const add=[];
+  p.js.forEach(j=>{if(!subscribed(j.issns)){journals=journals.concat(j);nj++}});
+  p.ws.forEach((w,i)=>{
+    const same=x=>x.type===w.type&&(w.type==='cites'?x.doi===w.doi:words(x.q).join(' ')===words(w.q).join(' '));
+    if(watches.concat(add).some(same))return;
+    if(watches.length+add.length>=WMAX){full=true;return}
+    w.id='w'+Date.now().toString(36)+i.toString(36)+Math.random().toString(36).slice(2,7);w.v=4;add.push(w);nw++;
+  });
+  watches=watches.concat(add);
+  persist('journals',journals);persist('watches',watches);resetView();
+  msg.textContent=(nj||nw?'新加了 '+[nj&&nj+' 本期刊',nw&&nw+' 个追踪'].filter(Boolean).join('、')+'，正在查文章。':'里面的你都已经有了。')+(p.bad?'有 '+p.bad+' 行没认出来，已跳过。':'')+(full?'追踪最多 '+WMAX+' 个，多出来的没加。':'');
+  if(nj||nw)refresh();
+};
+
+/* ---------- 补摘要和关键词（OpenAlex） ---------- */
+// 每次最多 50 篇一起查。没补齐的，新文章隔 3 天、旧文章隔 30 天再试
+let enriching=false,enrichNote='';
+function needsMore(a){
+  if(a.kind||a.doi.startsWith('openalex:')||/[|,\s]/.test(a.doi))return false;
+  if(a.abs&&a.kw&&a.kw.length)return false;
+  return!a.x||Date.now()-a.x>(Date.now()-a.created<60*864e5?3:30)*864e5;
+}
+async function enrich(){
+  if(enriching)return;enriching=true;enrichNote='';
+  const tried=new Set();
+  try{
+    for(;;){
+      const todo=[...new Map([...items.filter(inScope),...Object.values(saved).filter(a=>isObj(a)&&a.doi)].filter(a=>!tried.has(a.doi)&&needsMore(a)).map(a=>[a.doi,a])).keys()].slice(0,50);
+      if(!todo.length)break;
+      todo.forEach(d=>tried.add(d));
+      const m=await api('/works?filter=doi:'+todo.map(d=>encodeURIComponent(d)).join('|')+'&per-page=100&select=doi,keywords,abstract_inverted_index',OALEX);
+      syncSaved();
+      const got=new Map((m&&Array.isArray(m.results)?m.results:[]).filter(isObj).map(w=>[String(w.doi||'').replace(/^https?:\/\/doi\.org\//i,'').toLowerCase(),w]));
+      todo.forEach(d=>{
+        const w=got.get(d),add={x:Date.now(),kw:w?keywordsOf(w):[],abs:w?unindex(w.abstract_inverted_index):''};
+        [items.find(a=>a.doi===d),saved[d]].forEach(a=>{if(!a)return;a.x=add.x;if(add.kw.length)a.kw=add.kw;if(!a.abs&&add.abs)a.abs=add.abs});
+      });
+      persist('cache',{at:fetchedAt,items,full:complete});
+      if(todo.some(d=>saved[d]))persist('saved',saved);
+      renderInPlace();
+    }
+  }catch(e){enrichNote='有些关键词和摘要这次没补上';setStatus()}
+  enriching=false;
+}
+
+/* ---------- 查旧文章（OpenAlex） ---------- */
+const old={list:[],page:0,total:0,more:false,busy:false,done:false,note:'',q:'',no:0};
+const ROWS=50; // 每翻一页算一次，一页多取一些更省
+const oldSeen=new Map(); // 一小时内搜过的同一页直接用上次的结果，不再花次数
+async function oldPage(path,live){
+  const c=oldSeen.get(path);if(c&&Date.now()-c.t<36e5)return c.m;
+  const m=await api(path,OALEX,live);
+  if(m){oldSeen.delete(path);oldSeen.set(path,{t:Date.now(),m});if(oldSeen.size>30)oldSeen.delete(oldSeen.keys().next().value)}
+  return m;
+}
+function fillOldJournals(){
+  const s=$('oj'),now=s.value||'subs',want=[['subs','订阅的全部期刊'],['any','所有期刊'],...journals.map(j=>[jid(j),j.title])];
+  if([...s.options].map(o=>o.value+o.textContent).join()===want.map(x=>x.join('')).join())return;
+  s.replaceChildren(...want.map(([v,t])=>{const o=el('option','',t);o.value=v;return o}));
+  s.value=want.some(x=>x[0]===now)?now:'subs';
+}
+// 逗号、竖线这类符号在 OpenAlex 的筛选语法里另有含义，先去掉
+const term=t=>t.replace(/[\u201c\u201d]/g,'"').replace(/[^\p{L}\p{N}\p{M}"'\u2019-]+/gu,' ').replace(/(^|\s)[-']+|[-']+(?=\s|$)/g,'$1').replace(/\s+/g,' ').trim();
+function oldQuery(){
+  let q=term($('oq').value);if((q.match(/"/g)||[]).length%2)q=q.replace(/"/g,'');
+  q=q.replace(/"\s*"/g,'').trim();
+  const who=term($('oa').value).replace(/"/g,'').trim(),f=[];
+  let y1=parseInt($('oy1').value,10)||0,y2=parseInt($('oy2').value,10)||0;
+  if(y1&&y2&&y1>y2)[y1,y2]=[y2,y1];
+  const where=$('oj').value;
+  if(!/[\p{L}\p{N}]/u.test(q)&&!who&&where==='any')return{error:'所有期刊加起来太多了，填一个词或作者再搜。'};
+  if(where==='subs'&&!journals.length)return{error:'还没有订阅期刊，把“期刊”改成“所有期刊”再搜。'};
+  if(q)f.push('title_and_abstract.search:'+encodeURIComponent(q));
+  if(who)f.push('raw_author_name.search:'+encodeURIComponent(/\s/.test(who)?'"'+who+'"~2':who));
+  if(where==='any')f.push('primary_location.source.type:journal');
+  else f.push('primary_location.source.issn:'+[...new Set((where==='subs'?journals:journals.filter(j=>jid(j)===where)).flatMap(j=>j.issns))].slice(0,100).join('|'));
+  f.push('type:article|review'+($('obr').checked?'|book-review':''));
+  if(y1||y2)f.push('publication_year:'+(y1||1600)+'-'+(y2||new Date().getFullYear()+1));
+  const sort={rel:q?'relevance_score:desc':'publication_date:desc',new:'publication_date:desc',old:'publication_date:asc',cited:'cited_by_count:desc'}[$('os').value];
+  return{path:'/works?filter='+f.join(',')+'&sort='+sort+'&per-page='+ROWS+'&select=id,doi,title,publication_date,created_date,type,authorships,primary_location,biblio,keywords,abstract_inverted_index'};
+}
+async function searchOld(next){
+  if(next&&(old.busy||!old.more))return;
+  if(!next){
+    const q=oldQuery();
+    if(old.busy&&q.path&&q.path===old.q&&!old.page)return;
+    Object.assign(old,{list:[],page:0,total:0,more:false,done:false,note:q.error||'',q:q.path||''});
+    if(q.error){old.no++;old.busy=false;render();return}
+  }
+  const no=++old.no;old.busy=true;old.note='';render();
+  try{
+    const m=await oldPage(old.q+'&page='+(old.page+1),()=>no===old.no);
+    if(no!==old.no)return;
+    const raw=m&&Array.isArray(m.results)?m.results:[],have=new Set(old.list.map(a=>a.doi));
+    raw.forEach(w=>{let a=null;try{a=fromOpenAlex(w)}catch(e){}if(!a||have.has(a.doi))return;if(a.kind==='旧文补录')a.kind='';have.add(a.doi);old.list.push(a)});
+    old.page++;old.total=m&&m.meta&&m.meta.count||old.list.length;
+    old.more=raw.length===ROWS&&old.page*ROWS<Math.min(old.total,10000);old.done=true;
+  }catch(e){if(no!==old.no)return;old.note=e.message+'。'+(e.tip||'')}
+  old.busy=false;render();
+}
+$('oldform').onsubmit=e=>{e.preventDefault();searchOld()};
+
+/* ---------- 备份和恢复 ---------- */
+const BKEYS=['journals','watches','folders','saved','read','prefs'];
+const KINDS=['','书评','勘误','杂项','旧文补录'],DOIRE=/^10\.[\d.]+\/[^\u0000-\u001f\u007f]+$/,OKDOI=d=>typeof d==='string'&&d.length<=300&&(DOIRE.test(d)||/^openalex:w\d+$/.test(d));
+$('bsave').onclick=()=>{
+  // 逐项列出要存的，邮箱、密钥和缓存都不在里面
+  const data={journals,watches:watches.map(w=>({id:w.id,type:w.type,q:w.q,doi:w.doi,wid:w.wid})),folders,saved,read,prefs:{days:prefs.days,misc:prefs.misc,abs:prefs.abs}};
+  download(JSON.stringify({app:'journal-tracker',v:1,at:new Date().toISOString(),data}),'application/json','journal-tracker-backup-'+dayKey(Date.now())+'.json');
+  $('bmsg').textContent='已下载备份：'+Object.keys(saved).length+' 篇收藏、'+Object.keys(read).length+' 篇已读、'+journals.length+' 本期刊、'+watches.length+' 个追踪。';
+};
+const str=(x,n)=>typeof x==='string'?x.slice(0,n):'',strs=(x,n,m)=>(Array.isArray(x)?x:[]).filter(t=>typeof t==='string'&&t).slice(0,m).map(t=>t.slice(0,n));
+const numOr=(x,d)=>Number.isFinite(x)?x:d;
+// 备份文件可能被改过或来自别人，每一项都检查过再用
+function readBackup(text){
+  let o;try{o=JSON.parse(text)}catch(e){return null}
+  if(!isObj(o)||o.app!=='journal-tracker'||!isObj(o.data))return null;
+  const d=o.data,b={at:Date.parse(o.at)||0,journals:[],watches:[],folders:[],saved:{},read:[],prefs:null,bad:0};
+  (Array.isArray(d.journals)?d.journals:[]).slice(0,300).forEach(j=>{
+    if(!isObj(j))return;const is=[...new Set(strs(j.issns,20,6).map(normISSN).filter(i=>i&&issnOK(i)))],t=flat(str(j.title,300));
+    if(t&&is.length&&!b.journals.some(x=>x.issns.some(i=>is.includes(i))))b.journals.push({group:flat(str(j.group,20))||MINE,title:t,issns:is});
+  });
+  (Array.isArray(d.watches)?d.watches:[]).slice(0,200).forEach(w=>{
+    if(!isObj(w)||!Object.hasOwn(WT,w.type))return;const q=flat(str(w.q,300));if(!words(q).length)return;
+    const x={type:w.type,q};
+    if(w.type==='cites'){const doi=str(w.doi,300).toLowerCase();if(!DOIRE.test(doi))return;x.doi=doi;if(/^W\d+$/.test(str(w.wid,30)))x.wid=w.wid}
+    b.watches.push(x);
+  });
+  (Array.isArray(d.folders)?d.folders:[]).slice(0,200).forEach(f=>{const name=isObj(f)?cleanName(str(f.name,200)):'';if(name&&/^f[a-z0-9]{1,40}$/.test(f.id)&&!b.folders.some(x=>x.id===f.id))b.folders.push({id:f.id,name})});
+  Object.keys(isObj(d.saved)?d.saved:{}).forEach(k=>{
+    const a=d.saved[k];if(!isObj(a)||!OKDOI(a.doi)){b.bad++;return}
+    const pub=(Array.isArray(a.pub)?a.pub:[]).slice(0,3).filter(Number.isInteger);
+    const x={doi:a.doi,title:flat(str(a.title,2000))||'（没有标题）',authors:strs(a.authors,300,1000),abs:str(a.abs,40000),journal:flat(str(a.journal,500)),issns:strs(a.issns,20,6),
+      created:numOr(a.created,Date.now()),pub:pub.length?pub:null,kind:KINDS.includes(a.kind)?a.kind:'',vol:str(a.vol,50),no:str(a.no,50),pp:str(a.pp,50),kw:strs(a.kw,80,8),x:numOr(a.x,0),sv:numOr(a.sv,0)};
+    if(Array.isArray(a.au))x.au=strs(a.au,300,1000);
+    if(a.oa)x.oa=1;if(a.type)x.type=str(a.type,40);
+    x.fs=strs(a.fs,60,200).filter(i=>i===MAIN||b.folders.some(f=>f.id===i));if(!x.fs.length)x.fs=[MAIN];
+    b.saved[x.doi]=x;
+  });
+  b.read=Object.keys(isObj(d.read)?d.read:{}).filter(OKDOI);
+  if(isObj(d.prefs))b.prefs={days:[30,90,180,365].includes(d.prefs.days)?d.prefs.days:90,misc:!!d.prefs.misc,abs:d.prefs.abs!==false};
+  return b;
+}
+const sameWatch=(x,w)=>x.type===w.type&&(w.type==='cites'?x.doi===w.doi:words(x.q).join(' ')===words(w.q).join(' '));
+let pending=null,undoBackup=null;
+$('bak').onclick=()=>{pending=null;$('bfile').value='';$('bmsg').textContent='';$('bdo').hidden=true;$('bundo').hidden=true;$('bdlg').showModal()};
+$('bclose').onclick=()=>$('bdlg').close();
+$('bdlg').addEventListener('close',()=>{undoBackup=null}); // 关掉窗口后不再提供撤销，免得把之后的改动也撤掉
+$('bfile').onchange=async()=>{
+  const f=$('bfile').files[0],msg=$('bmsg');pending=null;$('bdo').hidden=true;if(!f)return;
+  if(f.size>5e7){msg.textContent='这个文件太大，不像是这个网页的备份。';return}
+  let b=null;try{b=readBackup(await f.text())}catch(e){}
+  if(!b){msg.textContent='没认出来。请选从这个网页下载的备份文件，名字一般是 journal-tracker-backup 开头。';return}
+  pending=b;const d=b.at?new Date(b.at):null;
+  msg.textContent='这份备份'+(d?'存于 '+d.getFullYear()+' 年 '+(d.getMonth()+1)+' 月 '+d.getDate()+' 日，':'')+'有 '+Object.keys(b.saved).length+' 篇收藏、'+b.folders.length+' 个自建收藏夹、'+b.read.length+' 篇已读、'+b.journals.length+' 本期刊、'+b.watches.length+' 个追踪。'+(b.bad?'另有 '+b.bad+' 篇收藏的记录坏了，会跳过。':'')+'显示设置会换成备份里的。';
+  $('bdo').hidden=false;
+};
+$('bdo').onclick=()=>{
+  const b=pending;if(!b)return;pending=null;$('bdo').hidden=true;
+  let raw=null;try{raw=BKEYS.map(k=>[k,localStorage.getItem('jt1.'+k)])}catch(e){}
+  const mem={journals,watches,folders,saved,read,prefs};
+  const n={s:0,r:0,j:0,w:0},fresh0=store.get('journals',null)===null;let full=false;
+  // 从没改过期刊名单的新浏览器，直接用备份里的名单；改过的就合并
+  if(fresh0&&b.journals.length){n.j=b.journals.filter(j=>!subscribed(j.issns)).length;journals=b.journals}
+  else b.journals.forEach(j=>{if(!subscribed(j.issns)){journals=journals.concat(j);n.j++}});
+  const add=[];
+  b.watches.forEach((w,i)=>{
+    if(watches.concat(add).some(x=>sameWatch(x,w)))return;
+    if(watches.length+add.length>=WMAX){full=true;return}
+    w.id='w'+Date.now().toString(36)+i.toString(36)+Math.random().toString(36).slice(2,7);w.v=4;add.push(w);n.w++;
+  });
+  watches=watches.concat(add);
+  const map={[MAIN]:MAIN},fs=folders.slice();
+  b.folders.forEach(f=>{
+    const same=fs.find(x=>x.id===f.id)||fs.find(x=>x.name.toLowerCase()===f.name.toLowerCase());
+    if(same)map[f.id]=same.id;else{fs.push(f);map[f.id]=f.id}
+  });
+  const next=Object.assign({},saved);
+  Object.values(b.saved).forEach(a=>{
+    const ids=a.fs.map(i=>map[i]||MAIN),cur=next[a.doi];
+    if(cur){const m=Object.assign({},cur,{fs:[...new Set([...foldersOf(cur),...ids])]});carry(m,a);next[a.doi]=m}
+    else{next[a.doi]=Object.assign({},a,{fs:[...new Set(ids)]});n.s++}
+  });
+  folders=fs;saved=next;read=Object.assign({},read);
+  b.read.forEach(d=>{if(!read[d]){read[d]=1;n.r++}});
+  if(b.prefs)prefs=Object.assign({},prefs,b.prefs);
+  const okAll=[['journals',journals],['watches',watches],['folders',folders],['saved',saved],['read',read],['prefs',Object.assign({},prefs,prefs.tab==='old'?{tab:'unread'}:{})]].map(([k,v])=>store.set(k,v)).every(Boolean);
+  undoBackup=()=>{
+    try{raw&&raw.forEach(([k,v])=>v===null?localStorage.removeItem('jt1.'+k):localStorage.setItem('jt1.'+k,v))}catch(e){}
+    ({journals,watches,folders,saved,read,prefs}=mem);folder=null;pick=null;
+  };
+  if(!okAll&&storageOK){undoBackup();undoBackup=null;resetView();$('bmsg').textContent='浏览器的存储空间不够，没能恢复，现有的内容没有变。';return}
+  folder=null;pick=null;resetView();
+  const got=[n.s&&n.s+' 篇收藏',n.r&&n.r+' 篇已读',n.j&&n.j+' 本期刊',n.w&&n.w+' 个追踪'].filter(Boolean).join('、');
+  $('bmsg').textContent=(got?'恢复好了，新加了 '+got+'。':'恢复好了，备份里的你都已经有了。')+(full?'追踪最多 '+WMAX+' 个，多出来的没加。':'');
+  $('bundo').hidden=false;
+  refresh();
+};
+$('bundo').onclick=()=>{if(!undoBackup)return;undoBackup();undoBackup=null;$('bundo').hidden=true;$('bmsg').textContent='已撤销，回到恢复之前的样子。';resetView();refresh()};
+
+/* ---------- OpenAlex 密钥 ---------- */
+function paintKey(){$('keyopen').textContent=!oakey?'OpenAlex 密钥（可选）':keyBad?'OpenAlex 密钥：不能用':'OpenAlex 密钥：已填';$('koff').hidden=!oakey}
+$('keyopen').onclick=()=>{$('kval').value=oakey;$('kmsg').textContent=oakey&&keyBad?'OpenAlex 没认这个密钥，现在按没有密钥的方式在用。':'';paintKey();$('kdlg').showModal()};
+$('kclose').onclick=()=>$('kdlg').close();
+$('kform').onsubmit=async e=>{
+  e.preventDefault();const k=$('kval').value.trim(),msg=$('kmsg');
+  if(!/^[\x21-\x7e]{8,200}$/.test(k)){msg.textContent='这不像一个密钥，检查一下有没有复制全，或者多复制了空格。';return}
+  msg.textContent='正在测试…';
+  let res=null,d=null;
+  try{res=await fetch(OALEX+'/rate-limit?api_key='+encodeURIComponent(k),{credentials:'omit'});if(res.ok)d=await res.json()}catch(x){}
+  if(res&&(res.status===401||res.status===403)){msg.textContent='OpenAlex 没认这个密钥，所以没有保存。可能没复制全，或者注册用的邮箱还没验证。';return}
+  oakey=k;keyBad=false;persist('oakey',k);paintKey();
+  const r0=isObj(d)?(isObj(d.rate_limit)?d.rate_limit:d):null,all=r0&&Number(r0.daily_budget_usd),left=r0&&Number(r0.daily_remaining_usd);
+  msg.textContent=res&&res.ok?'已保存，可以用。'+(all>0&&left>=0?'今天的额度还剩 '+Math.min(100,Math.round(left/all*100))+'%。':''):'已保存，但这次没连上 OpenAlex，还不能确认密钥对不对。';
+};
+$('koff').onclick=()=>{oakey='';keyBad=false;try{localStorage.removeItem('jt1.oakey')}catch(e){}$('kval').value='';$('kmsg').textContent='已删除，照常按免费额度用。';paintKey()};
+
+/* ---------- 免费全文（Unpaywall） ---------- */
+// 只查滚动到眼前的文章；查到的存 90 天，没有免费版的存 7 天后再查
+const oaQueue=[];let oaRunning=false,oaFails=0,oaNote='';
+const seen=typeof IntersectionObserver==='function'?new IntersectionObserver(es=>es.forEach(e=>{
+  if(!e.isIntersecting)return;
+  seen.unobserve(e.target);queueOA(e.target.dataset.doi);
+}),{rootMargin:'200px'}):null;
+function queueOA(doi){
+  const c=oa[doi];
+  if(!mail||oaFails>=3||oaQueue.includes(doi)||c&&Date.now()-c.t<(c.u?90:7)*864e5)return;
+  oaQueue.push(doi);runOA();
+}
+async function runOA(){
+  if(oaRunning)return;oaRunning=true;
+  while(oaQueue.length&&mail&&oaFails<3){
+    const doi=oaQueue[0],who=mail,ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),20000);
+    try{
+      const res=await fetch('https://api.unpaywall.org/v2/'+encodeURIComponent(doi).replace(/%2F/gi,'/')+'?email='+encodeURIComponent(who),{signal:ctl.signal,credentials:'omit'});
+      if(res.status===404)oa[doi]={t:Date.now()};
+      else if(res.status===422){oaFails=3;oaNote='Unpaywall 没有接受这个邮箱，检查一下有没有写错。'}
+      else if(!res.ok)throw new Error(res.status);
+      else{
+        const d=await res.json(),b=d&&d.is_oa&&d.best_oa_location,u=b&&(b.url_for_pdf||b.url||b.url_for_landing_page);
+        oa[doi]=typeof u==='string'&&/^https?:\/\//i.test(u)?{t:Date.now(),u}:{t:Date.now()};
+        if(oa[doi].u&&mail)redraw(doi);
+      }
+      if(oaFails<3){oaFails=0;oaNote=''}
+    }catch(e){oaFails++;oaNote='暂时连不上 Unpaywall，文章列表不受影响。重新打开网页会再试。'}
+    finally{clearTimeout(timer)}
+    oaQueue.shift();
+    if(!oaQueue.length||oaFails>=3)store.set('oa',oa);
+    if($('oadlg').open)$('oamsg').textContent=oaNote;
+    await wait(120);
+  }
+  if(oaFails>=3)oaQueue.length=0;
+  oaRunning=false;paintOA();
+}
+function paintOA(){$('oaopen').textContent=!mail?'标出免费全文':oaFails>=3?'免费全文：没查成':'免费全文：已开启';$('oaoff').hidden=!mail}
+$('oaopen').onclick=()=>{$('oamail').value=mail;$('oamsg').textContent=oaNote;paintOA();$('oadlg').showModal()};
+$('oaclose').onclick=()=>$('oadlg').close();
+$('oaform').onsubmit=e=>{
+  e.preventDefault();
+  mail=$('oamail').value.trim();oaFails=0;oaNote='';persist('mail',mail);paintOA();render();
+  $('oamsg').textContent='已开启。能免费看的文章会陆续标出来，全查完要一会儿。';
+};
+$('oaoff').onclick=()=>{
+  mail='';oa={};oaQueue.length=0;oaNote='';oaFails=0;
+  try{localStorage.removeItem('jt1.mail');localStorage.removeItem('jt1.oa')}catch(e){}
+  $('oamail').value='';$('oamsg').textContent='已关闭，邮箱也从这个浏览器里删掉了。';paintOA();render();
+};
+
+/* ---------- 添加期刊 ---------- */
+function normISSN(s){
+  const c=s.replace(/^issn[\s:：]*/i,'').replace(/[\s\-\u2010-\u2015]/g,'').toUpperCase();
+  return/^\d{7}[\dX]$/.test(c)?c.slice(0,4)+'-'+c.slice(4):null;
+}
+function issnOK(i){const c=i.replace('-','');let s=0;for(let k=0;k<7;k++)s+=+c[k]*(8-k);return'0123456789X'[(11-s%11)%11]===c[7]}
+const subscribed=issns=>journals.find(j=>j.issns.some(i=>issns.includes(i)));
+function lastYear(j){const y=(j.breakdowns&&j.breakdowns['dois-by-issued-year']||[]).map(x=>x[0]).filter(Number.isFinite);return y.length?Math.max(...y):0}
+function showResults(list,q){
+  const norm=s=>s.toLowerCase().replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').replace(/^the /,'').trim();
+  const now=new Date().getFullYear();
+  const rows=list.filter(j=>j&&Array.isArray(j.ISSN)&&j.ISSN.length).map(j=>({title:plain(j.title||'').replace(/\n/g,' ')||j.ISSN[0],pub:plain(j.publisher||''),issns:[...new Set(j.ISSN)],year:lastYear(j)}));
+  const score=r=>(norm(r.title)===norm(q)?4:0)+(r.year>=now-1?2:0)+(norm(r.title).startsWith(norm(q))?1:0);
+  rows.sort((a,b)=>score(b)-score(a));
+  $('results').replaceChildren(...rows.map(r=>{
+    const li=el('li'),box=el('div');
+    const active=r.year>=now-1?'':r.year?'最后一篇是 '+r.year+' 年，可能已停刊或改名':'';
+    box.append(el('b','',r.title),el('small','',[r.pub,'ISSN '+r.issns.join(' / '),active].filter(Boolean).join(' · ')));
+    const b=el('button',active?'':'main');b.type='button';
+    const paint=()=>{const has=!!subscribed(r.issns);b.disabled=has;b.textContent=has?'已订阅':'添加';b.setAttribute('aria-label',(has?'已订阅 ':'添加 ')+r.title)};
+    b.onclick=()=>{addJournal(r);paint()};
+    paint();li.append(box,b);return li;
+  }));
+  return rows.length;
+}
+function addJournal(r){
+  if(subscribed(r.issns))return;
+  journals=journals.concat({group:MINE,title:r.title,issns:r.issns});
+  persist('journals',journals);render();
+  $('addmsg').textContent='已添加 '+r.title+'，正在查它的新文章…';
+  const j=journals[journals.length-1];let n=0;
+  fetchWorks([j],p=>{merge(p);n+=p.length;renderInPlace()}).then(()=>{
+    if(visit){updateFresh();renderNews()}
+    enrich();
+    persist('cache',{at:fetchedAt,items,full:complete});
+    $('addmsg').textContent='已添加 '+r.title+'，'+(n?'这段时间有 '+n+' 条记录。':'这段时间还没有新文章。');
+  }).catch(e=>{$('addmsg').textContent='已添加 '+r.title+'，但文章没查到：'+e.message+'。'});
+}
+$('addform').onsubmit=async e=>{
+  e.preventDefault();
+  const q=$('addq').value.trim(),msg=$('addmsg');if(!q)return;
+  const no=++searchNo;$('results').replaceChildren();
+  const issn=normISSN(q);
+  if(issn&&!issnOK(issn)){msg.textContent='这个 ISSN 对不上校验位，应该是抄错了一个数字，再核对一下。';return}
+  msg.textContent='正在搜索…';$('addgo').disabled=true;
+  try{
+    if(issn){
+      const j=await api('/journals/'+issn);if(no!==searchNo)return;
+      msg.textContent=j&&showResults([j],q)?'':'Crossref 里没有这个 ISSN，所以追踪不了这本期刊。';
+    }else{
+      const words=q.replace(/[^\p{L}\p{N}]+/gu,' ').trim(),core=words.replace(/\b(the|and|of|in|for)\b/gi,' ').replace(/\s+/g,' ').trim()||words;
+      if(!core){msg.textContent='请输入刊名或 ISSN。';return}
+      const m=await api('/journals?rows=50&query='+encodeURIComponent(core));if(no!==searchNo)return;
+      const n=showResults(m&&m.items||[],q),total=m&&m['total-results']||0;
+      msg.textContent=!n?(/[\u4e00-\u9fff]/.test(q)?'没有搜到。Crossref 收录的中文期刊很少，可以试试英文刊名或 ISSN。':'没有搜到。检查一下拼写，或者改用 ISSN。')
+        :total>50?'搜到 '+total+' 本，只列出前 50 本。没有想要的，就把刊名写全一点。':'搜到 '+n+' 本。';
+    }
+  }catch(x){if(no===searchNo)msg.textContent=x.message+'。'}
+  finally{if(no===searchNo)$('addgo').disabled=false}
+};
+$('add').onclick=()=>{$('addmsg').textContent='';$('results').replaceChildren();$('addq').value='';$('dlg').showModal();$('addq').focus()};
+$('dlgclose').onclick=()=>$('dlg').close();
+
+window.addEventListener('storage',e=>{if(e.key&&/^jt1\.(read|saved|journals|watches|folders|mail|oakey)$/.test(e.key)){loadState();paintOA();paintKey();render()}});
+if(matchMedia('(max-width:800px)').matches)$('side').open=false;
+paintOA();paintKey();
+if(visit)updateFresh();
+render();
+if(!complete||Date.now()-fetchedAt>6e5)refresh();else enrich(); // 十分钟内重新打开就不重复查
+})();
+</script>
+</body>
+</html>
